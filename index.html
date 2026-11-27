@@ -1031,6 +1031,10 @@ function parkKinds(b){ var k = b.parking || {}, o = (k.kinds || []).slice(); if 
 function parkBasis(b){ return (b.parking || {}).cost_basis || 'not_stated'; }
 function parkProj(b){ var k = b.parking || {}; return k.label === 'PROJECTED'; }
 function parkFree(b){ var k = b.parking || {}, c = parkBasis(b); return c === 'free' || c === 'included' || (c === 'stated' && +k.counted_monthly === 0); }
+function countyText(b){ var c = (b.parking || {}).county_record; if (!c || !c.single_home_parcel) return '';
+  var t = c.garage === true ? 'Garage' + (c.garage_sq_ft ? ' of ' + (+c.garage_sq_ft).toLocaleString('en-US') + ' sq ft' : '') + (c.carport === true ? ' and a carport' : '') + ' on the county property record'
+    : c.carport === true ? 'Carport on the county property record' : (c.garage === false && c.carport === false) ? 'No garage or carport on the county property record' : '';
+  return t ? '<div class="note">' + t + srcLink(c.source).replace(' <span class="note">', ' <span>') + '</div>' : ''; }
 function parkTypeText(b){ var ks = parkKinds(b), t = String((b.parking || {}).type || ''); if (ks.length){ var s = PKIND[ks[0]] || ks[0]; s = s.charAt(0).toUpperCase() + s.slice(1); return ks.length > 1 ? s + ', also ' + andList(ks.slice(1).map(function(x){ return PKIND[x] || x; })) : s; }
   var h = b.house || {}; if (h.garage === true) return 'Private garage'; if (h.driveway === true) return 'Driveway or carport';
   return t && !/^(free|included|fsu permit)/i.test(t) ? esc(t.charAt(0).toUpperCase() + t.slice(1)) : 'Not stated'; }
@@ -1195,8 +1199,8 @@ function renderDetail(){
     (utilWords(i) ? kv('Utilities, as stated', utilWords(i)) : '') +
     (b.fsu_listing ? kv('FSU listing', '<a href="' + esc(b.fsu_listing) + '" target="_blank" rel="noopener">Off-Campus Housing Marketplace page</a>') : '');
   h += sec('incl', 'What the rent includes', '<dl class="kv">' + inc + '</dl>');
-  var pnote = k.note && !(k.options || []).length && !/^(free|included)$/i.test(String(k.note).trim()) && parkBasis(b) !== 'fsu_permit' ? '<div class="note">Listing: ' + esc(k.note) + '</div>' : '';
-  var terms = kv('Parking type', parkTypeText(b)) + kv('Parking cost', parkCostText(b) + srcLink(k.source) + pnote) +
+  var pnote = k.note && !(k.options || []).length && !/^(free|included|not stated\.?)$/i.test(String(k.note).trim()) && parkBasis(b) !== 'fsu_permit' ? '<div class="note">Listing: ' + esc(k.note) + '</div>' : '';
+  var terms = kv('Parking type', parkTypeText(b) + countyText(b)) + kv('Parking cost', parkCostText(b) + srcLink(k.source) + pnote) +
     kv('EV charging', evText(b) + (b._charger ? '<div class="note">Nearest public charger on OpenStreetMap: ' + esc(b._charger.name) + ', ' + b._charger.d.toFixed(1) + ' mi</div>' : '')) +
     kv('Fees', [f.application != null ? 'Application ' + usd(+f.application) : '', f.admin != null ? 'Admin ' + usd(+f.admin) : '', f.deposit != null ? 'Deposit ' + (isNaN(+f.deposit) ? esc(f.deposit) : usd(+f.deposit)) + ' (refundable, not counted)' : '', (f.monthly_addons || []).map(function(a){ return esc(a.name) + ' ' + usd(+a.amount) + '/mo'; }).join(', '), f.note ? esc(f.note) : ''].filter(Boolean).join('. ') || 'Not stated') +
     kv('Lease', [le.by_the_bed === true ? 'By the bed' : le.by_the_bed === false ? 'Joint lease' : '', le.term_months ? le.term_months + ' months' : '', le.note ? esc(le.note) : ''].filter(Boolean).join('. ')) +
@@ -1356,7 +1360,8 @@ var SECOND = [['', 'None'], ['near1', 'Within 1 mile of campus'], ['near2', 'Wit
 if (!SECOND.some(function(o){ return o[0] === S.v2; })) S.v2 = '';
 function parkCovered(b){ var k = b.parking || {}, t = String(k.type || '').toLowerCase(), h = b.house || {}, a = b.amenities || {}, ks = parkKinds(b);
   if (ks.some(function(x){ return x === 'garage_deck' || x === 'covered' || x === 'private_garage'; }) || /garage|carport|covered|deck/.test(t) || h.garage === true || a.covered_parking === true) return true;
-  if (ks.length || t || k.monthly_cost != null || (k.cost_basis && k.cost_basis !== 'not_stated') || h.driveway === true || a.covered_parking === false) return false; return null; }
+  if (ks.length || t || k.monthly_cost != null || (k.cost_basis && k.cost_basis !== 'not_stated') || h.driveway === true || a.covered_parking === false) return false;
+  var cr = k.county_record; if (cr && cr.single_home_parcel && cr.garage === false && cr.carport === false) return false; return null; }
 function parkScore(b){ var c = parkCovered(b); if (c === null) return null; if (c) return 1; var k = b.parking || {}, t = String(k.type || '').toLowerCase();
   var ks = parkKinds(b); if (ks.length === 1 && ks[0] === 'street') return 0.2;
   return (parkFree(b) || k.monthly_cost === 0 || /free|included|driveway|off-street/.test(t) || ks.indexOf('driveway') >= 0 || (b.house || {}).driveway === true) ? 0.6 : 0.4; }
