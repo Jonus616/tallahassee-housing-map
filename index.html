@@ -682,6 +682,9 @@ details.adjust>summary .chev{color:var(--accent)}
             <button type="button" class="chip" id="f-power" data-f="power" aria-pressed="false">Electric included</button>
             <button type="button" class="chip" id="f-furn" data-f="furn" aria-pressed="false">Furnished</button>
             <button type="button" class="chip" id="f-new" data-f="newb" aria-pressed="false">Under construction or new</button>
+            <button type="button" class="chip" id="f-pfree" data-f="pfree" aria-pressed="false">Free parking</button>
+            <button type="button" class="chip" id="f-pcov" data-f="pcov" aria-pressed="false">Garage or covered parking</button>
+            <button type="button" class="chip" id="f-evon" data-f="evon" aria-pressed="false">EV charging on site</button>
           </div>
         </div>
         <div class="filter-row">
@@ -824,7 +827,7 @@ details.adjust>summary .chev{color:var(--accent)}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.js"></script>
 <script src="assets/basemap.js?v=7fe38ccd9b"></script>
-<script src="assets/buildings.js?v=25a88cc700"></script>
+<script src="assets/buildings.js?v=45afebb942"></script>
 <script>
 (function(){
 'use strict';
@@ -838,11 +841,11 @@ var store = { get: function(k){ try { return JSON.parse(localStorage.getItem(k))
 var RM = window.matchMedia('(prefers-reduced-motion: reduce)');
 var PAGE = 50;
 
-var S = Object.assign({ plan:'2BR', lease:'', type:'', beats:false, util:false, power:false, furn:false, newb:false, ver:false, priced:false, clean:true, ev:false, dist:'', q:'', sort:'y1', dir:1, sel:null, cols:false }, store.get('tlh-housing-v2') || {});
+var S = Object.assign({ plan:'2BR', lease:'', type:'', beats:false, util:false, power:false, furn:false, newb:false, ver:false, priced:false, clean:true, ev:false, pfree:false, pcov:false, evon:false, dist:'', q:'', sort:'y1', dir:1, sel:null, cols:false }, store.get('tlh-housing-v2') || {});
 S.sel = null; S.q = ''; S.limit = PAGE; S.picksAll = false;
 if (['1BR','2BR','3BR','4BR'].indexOf(S.plan) < 0) S.plan = '2BR';
 if (['', 'joint', 'bed'].indexOf(S.lease) < 0) S.lease = '';
-var DEFAULTS = { type:'', beats:false, util:false, power:false, furn:false, newb:false, ver:false, priced:false, clean:true, ev:false, dist:'', q:'' };
+var DEFAULTS = { type:'', beats:false, util:false, power:false, furn:false, newb:false, ver:false, priced:false, clean:true, ev:false, pfree:false, pcov:false, evon:false, dist:'', q:'' };
 var PLAN_NAME = { '1BR':'1BR, one person', '2BR':'2BR, two people', '3BR':'3BR, three people', '4BR':'4BR, four people' };
 var PLAN_PHRASE = { '1BR':'one-person 1BRs', '2BR':'two-person 2BRs', '3BR':'three-person 3BRs', '4BR':'four-person 4BRs' };
 var LEASE_PHRASE = { '':'', joint:' on a joint lease', bed:' leased by the bed' };
@@ -880,6 +883,9 @@ function passes(b){
   if (S.power && i.electric !== true) return false;
   if (S.furn && i.furnished !== true) return false;
   if (S.newb && !isNew(b)) return false;
+  if (S.pfree && !parkFree(b)) return false;
+  if (S.pcov && parkCovered(b) !== true) return false;
+  if (S.evon && !evOn(b)) return false;
   if (S.ver && !isRead(p)) return false;
   if (S.dist && !(b.miles_straight != null && b.miles_straight <= +S.dist)) return false;
   if (S.q && (b.name + ' ' + (b.aka || []).join(' ') + ' ' + (b.address || '')).toLowerCase().indexOf(S.q.toLowerCase()) < 0) return false;
@@ -1013,11 +1019,47 @@ function visible(){ return ALL.filter(passes); }
 function sortVal(b, k){ var p = plan(b);
   switch (k){ case 'name': return b.name.toLowerCase(); case 'mi': return b.miles_straight; case 'drive': return b.drive_min; case 'rent': return p ? p.list_low : null;
     case 'm1': return p ? p.m1 : null; case 'y1': return p ? p.y1 : null; case 'y2': return p ? p.y2 : null; case 'two': return p ? p.two_year : null; case 'save': return p ? -p.save_two_year : null;
-    case 'incl': return -inclList(b).length; case 'park': return (b.parking && b.parking.monthly_cost != null) ? +b.parking.monthly_cost : null; case 'sp': var v = spaceEach(b); return v == null ? null : -v; } return null; }
+    case 'incl': return -inclList(b).length; case 'park': return parkSort(b); case 'sp': var v = spaceEach(b); return v == null ? null : -v; } return null; }
 function sorted(list){ var k = S.sort, d = S.dir; return list.slice().sort(function(a, b){ var x = sortVal(a, k), y = sortVal(b, k); if (x == null && y == null) return a.name < b.name ? -1 : 1; if (x == null) return 1; if (y == null) return -1; return (x < y ? -1 : x > y ? 1 : 0) * d; }); }
 function tagFor(p){ return p && !isRead(p) ? '<span class="tag p">PROJECTED</span>' : ''; }
 function statusTag(b){ if (b.map_class === 'restricted') return '<span class="tag warn">INCOME OR AGE RESTRICTED</span>'; if (b.status === 'under_construction') return '<span class="tag new">UNDER CONSTRUCTION</span>'; if (b.status === 'planned') return '<span class="tag new">PLANNED</span>'; if (b.map_class === 'pipeline') return '<span class="tag new">OPENS FALL 2027, PRE-LEASING</span>'; if (b.status === 'preleasing_fall_2027') return '<span class="tag new">PRE-LEASING FALL 2027</span>'; if (+b.year_built >= 2025) return '<span class="tag new">NEW ' + esc(b.year_built) + '</span>'; return ''; }
-function parkText(b){ var k = b.parking || {}; if (k.monthly_cost != null && +k.monthly_cost > 0) return usd(+k.monthly_cost) + '/mo'; if (k.monthly_cost === 0 || /free|included/i.test(k.type || '')) return 'Free'; return k.type ? esc(k.type) : 'Not stated'; }
+var PKIND = { garage_deck:'garage or parking deck', surface:'surface lot', covered:'covered spot or carport', private_garage:'private garage', driveway:'driveway', street:'street parking only', on_site:'on-site parking, type not stated' };
+var MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+function pdate(s){ var m = /^(\d{4})-(\d\d)-(\d\d)/.exec(s || ''); return m ? MON[+m[2] - 1] + ' ' + (+m[3]) + ', ' + m[1] : esc(s || ''); }
+function srcLink(src){ return src && src.url ? ' <span class="note">(<a href="' + esc(src.url) + '" target="_blank" rel="noopener">source</a>' + (src.date ? ', read ' + pdate(src.date) : '') + ')</span>' : ''; }
+function parkKinds(b){ var k = b.parking || {}, o = (k.kinds || []).slice(); if (k.kind && o.indexOf(k.kind) < 0) o.unshift(k.kind); if (k.kind){ o.splice(o.indexOf(k.kind), 1); o.unshift(k.kind); } if (o.length > 1) o = o.filter(function(x){ return x !== 'on_site'; }); return o; }
+function parkBasis(b){ return (b.parking || {}).cost_basis || 'not_stated'; }
+function parkProj(b){ var k = b.parking || {}; return k.label === 'PROJECTED'; }
+function parkFree(b){ var k = b.parking || {}, c = parkBasis(b); return c === 'free' || c === 'included' || (c === 'stated' && +k.counted_monthly === 0); }
+function parkTypeText(b){ var ks = parkKinds(b), t = String((b.parking || {}).type || ''); if (ks.length){ var s = PKIND[ks[0]] || ks[0]; s = s.charAt(0).toUpperCase() + s.slice(1); return ks.length > 1 ? s + ', also ' + andList(ks.slice(1).map(function(x){ return PKIND[x] || x; })) : s; }
+  var h = b.house || {}; if (h.garage === true) return 'Private garage'; if (h.driveway === true) return 'Driveway or carport';
+  return t && !/^(free|included|fsu permit)/i.test(t) ? esc(t.charAt(0).toUpperCase() + t.slice(1)) : 'Not stated'; }
+function parkCostText(b){ var k = b.parking || {}, c = parkBasis(b), m = +k.counted_monthly || 0;
+  var opts = (k.options || []).filter(function(o){ return o && o.monthly != null; }).map(function(o){ return esc(o.label) + ' ' + usd(+o.monthly); });
+  if (c === 'fsu_permit') return 'FSU parking permit, not counted in any option';
+  if (c === 'free') return 'Free' + (opts.length ? '; paid choices: ' + opts.join(', ') + ' a month' : '');
+  if (c === 'included') return 'Included in the rent' + (opts.length ? '; paid choices: ' + opts.join(', ') + ' a month' : '');
+  if (c === 'stated') return (m ? usd(m) + ' a month for one space, stated' : 'No fee, stated') + (opts.length > 1 ? '; choices: ' + opts.join(', ') + ' a month' : '');
+  return 'Not stated. ' + usd(m) + ' a month counted <span class="tag p">PROJECTED</span>' + (k.assumed ? '<div class="note">' + esc(k.assumed) + '</div>' : ''); }
+function parkText(b){ var k = b.parking || {}, c = parkBasis(b), m = +k.counted_monthly || 0;
+  if (c === 'fsu_permit') return 'FSU permit'; if (c === 'free') return 'Free'; if (c === 'included') return 'Included';
+  if (c === 'stated') return m ? usd(m) + '/mo' : 'Free'; return m ? usd(m) + '/mo <span class="tag p">PROJECTED</span>' : '<span class="note">Not stated</span>'; }
+function parkSort(b){ var k = b.parking || {}, c = parkBasis(b); if (c === 'not_stated' && !(+k.counted_monthly)) return null; return +k.counted_monthly || 0; }
+function evDetail(b){ return b.ev_charging_detail || {}; }
+function evOn(b){ var e = evDetail(b); return e.on_site === true || e.home_charging === '240v' || (b.ev_charging === true && e.on_site !== false); }
+function evScore(b){ var e = evDetail(b); if (evOn(b)) return 1; if (e.home_charging === 'garage') return 0.5; if (e.on_site === false || b.ev_charging === false) return 0; return null; }
+function evText(b){ var e = evDetail(b), bits;
+  if (e.on_site === true || (b.ev_charging === true && e.on_site !== false)){
+    bits = ['On site']; if (e.residents) bits.push('for residents'); if (e.count) bits.push(e.count + (e.count === 1 ? ' charger' : ' chargers')); if (e.access) bits.push(e.access === 'assigned' ? 'assigned' : 'shared');
+    if (e.billing) bits.push(({ free:'free to use', per_use:'billed per use', subscription:'by subscription' })[e.billing] || esc(e.billing)); if (e.network) bits.push('on the ' + esc(e.network) + ' network');
+    return bits.join(', ') + srcLink(e.source); }
+  if (e.home_charging === '240v') return '240V outlet stated at the home' + srcLink(e.source);
+  if (e.home_charging === 'garage') return 'No charger or outlet stated; a private garage is listed, where one could go' + srcLink(e.source);
+  if (e.on_site === false || b.ev_charging === false) return 'None on site, per the listing' + srcLink(e.source);
+  return typeof b.ev_charging === 'string' ? esc(b.ev_charging) : 'Not stated'; }
+function parkLine(b, ln){ var c = parkBasis(b), ks = parkKinds(b);
+  return '<tr><td>Parking, one space each' + (ks.length && ks[0] !== 'on_site' ? ' <span class="note">' + esc(PKIND[ks[0]] || ks[0]) + '</span>' : '') + (parkProj(b) ? ' <span class="note">PROJECTED</span>' : '') + '</td><td class="r">' +
+    (ln.parking ? usd(ln.parking) : c === 'free' ? 'free' : c === 'included' ? 'included' : '$0') + '</td></tr>'; }
 function setupName(){ return PLAN_NAME[S.plan] + (S.lease === 'bed' ? ', by the bed' : S.lease === 'joint' ? ', joint lease' : ''); }
 
 var COLS = [['name','Building','l',0],['mi','Miles','',0],['drive','Drive','',1],['rent','List rent','',1],['m1','Per person monthly','',0],['y1','2027-28','',0],['y2','2028-29','',1],['two','Two years','',1],['save','Two-year saving','',0],['incl','Included','l',1],['park','Parking','l',1],['sp','Space each','',0]];
@@ -1132,7 +1174,7 @@ function renderDetail(){
       '<tr><td>Electric</td><td class="r">' + (ln.electric ? usd(ln.electric) : inclWord(p, 'electric')) + '</td></tr><tr><td>Water, sewer, stormwater</td><td class="r">' + (ln.water_sewer ? usd(ln.water_sewer) : inclWord(p, 'water')) + '</td></tr><tr><td>Trash</td><td class="r">' + (ln.trash ? usd(ln.trash) : inclWord(p, 'trash')) + '</td></tr><tr><td>Internet</td><td class="r">' + (ln.internet ? usd(ln.internet) : inclWord(p, 'internet')) + '</td></tr><tr><td>Renter&#39;s insurance</td><td class="r">' + usd(ln.insurance) + '</td></tr>' +
       (ln.city_taxes_fees ? '<tr><td>City utility taxes and fire fee <span class="note">PROJECTED</span></td><td class="r">' + usd(ln.city_taxes_fees) + '</td></tr>' : '') +
       (ln.lawn ? '<tr><td>Lawn care <span class="note">PROJECTED</span></td><td class="r">' + usd(ln.lawn) + '</td></tr>' : '') +
-      (ln.addons ? '<tr><td>Required monthly add-ons</td><td class="r">' + usd(ln.addons) + '</td></tr>' : '') + '<tr><td>Parking at the building</td><td class="r">' + (ln.parking ? usd(ln.parking) : '$0') + '</td></tr>' +
+      (ln.addons ? '<tr><td>Required monthly add-ons</td><td class="r">' + usd(ln.addons) + '</td></tr>' : '') + parkLine(b, ln) +
       '<tr><td><b>Monthly total</b></td><td class="r"><b>' + usd(p.m1) + '</b></td></tr><tr><td>One time: application and admin' + (p.city_connect ? ', City utility connection' : '') + (p.fees_projected ? ' <span class="note">(typical, not listed)</span>' : '') + '</td><td class="r">' + usd(p.one_time) + '</td></tr><tr><td>One time: share of used furniture</td><td class="r">' + (p.furniture ? usd(p.furniture) : 'furnished') + '</td></tr>' + (p.city_deposit ? '<tr><td>City utility deposit, each <span class="note">refundable, not in totals</span></td><td class="r">' + usd(p.city_deposit) + '</td></tr>' : '') + '<tr><td>2028-29 if the lease ends or is sublet after May</td><td class="r">' + usd(p.y2_10mo) + '</td></tr></table>' +
       '<p class="note">Price ' + (isRead(p) ? 'read' : 'PROJECTED, read') + ' ' + esc(p.source_date || '') + (p.source_url ? ', <a href="' + esc(p.source_url) + '" target="_blank" rel="noopener">source</a>' : '') + '. ' + (p.notes || []).map(esc).join(' ') + '</p>');
   } else {
@@ -1153,8 +1195,9 @@ function renderDetail(){
     (utilWords(i) ? kv('Utilities, as stated', utilWords(i)) : '') +
     (b.fsu_listing ? kv('FSU listing', '<a href="' + esc(b.fsu_listing) + '" target="_blank" rel="noopener">Off-Campus Housing Marketplace page</a>') : '');
   h += sec('incl', 'What the rent includes', '<dl class="kv">' + inc + '</dl>');
-  var terms = kv('Parking', (k.type ? esc(k.type) : 'Not stated') + (k.monthly_cost != null ? ', ' + (+k.monthly_cost ? usd(+k.monthly_cost) + ' a month' : 'no fee') : '') + (k.note ? '. ' + esc(k.note) : '')) +
-    kv('EV charging', (b.ev_charging === true ? 'On site, per the listing' : b.ev_charging ? esc(b.ev_charging) : 'Not stated on any listing read') + (b._charger ? '. Nearest public charger on OpenStreetMap: ' + esc(b._charger.name) + ', ' + b._charger.d.toFixed(1) + ' mi' : '')) +
+  var pnote = k.note && !(k.options || []).length && !/^(free|included)$/i.test(String(k.note).trim()) && parkBasis(b) !== 'fsu_permit' ? '<div class="note">Listing: ' + esc(k.note) + '</div>' : '';
+  var terms = kv('Parking type', parkTypeText(b)) + kv('Parking cost', parkCostText(b) + srcLink(k.source) + pnote) +
+    kv('EV charging', evText(b) + (b._charger ? '<div class="note">Nearest public charger on OpenStreetMap: ' + esc(b._charger.name) + ', ' + b._charger.d.toFixed(1) + ' mi</div>' : '')) +
     kv('Fees', [f.application != null ? 'Application ' + usd(+f.application) : '', f.admin != null ? 'Admin ' + usd(+f.admin) : '', f.deposit != null ? 'Deposit ' + (isNaN(+f.deposit) ? esc(f.deposit) : usd(+f.deposit)) + ' (refundable, not counted)' : '', (f.monthly_addons || []).map(function(a){ return esc(a.name) + ' ' + usd(+a.amount) + '/mo'; }).join(', '), f.note ? esc(f.note) : ''].filter(Boolean).join('. ') || 'Not stated') +
     kv('Lease', [le.by_the_bed === true ? 'By the bed' : le.by_the_bed === false ? 'Joint lease' : '', le.term_months ? le.term_months + ' months' : '', le.note ? esc(le.note) : ''].filter(Boolean).join('. ')) +
     kv(notOpen(b) ? 'Opens' : 'Built', notOpen(b) ? esc(b.open_date || 'Opening date not stated') : (b.year_built ? esc(b.year_built) : '')) +
@@ -1234,7 +1277,8 @@ function renderMethod(){
     q('What do the 2027-28 and 2028-29 totals cover?', '<ul><li>2027-28 is a 12-month lease from Aug 2027 plus application and admin fees and one person&#39;s share of used furniture. 2028-29 is the same lease renewed at +2% for the full 12 months, Aug 2028 to Jul 2029, even though the second academic year ends in May 2029; Traditions for that year is fall and spring only. A new lease elsewhere in 2028 adds about ' + usd(175) + ' in fees.</li><li>A Nov 2026 asking rent is raised 2% for an Aug 2027 lease and 2% again for Aug 2028 (PROJECTED). A rent already quoted for Aug 2027 is not raised the first year.</li><li>Yearly totals add application and admin fees, the City&#39;s $37 connection charge where the tenants hold the account (talgov.com, Nov 27, 2026) and a $600 share of used furniture where the unit is unfurnished. Deposits are refundable and left out, including the City&#39;s $210 utility deposit for a unit.</li></ul>') +
     q('Where does the Traditions Hall figure come from?', '<ul><li>2027-28: ' + usd(TR.sem_2728) + ' a person a semester for a 2BR shared by two (housing.fsu.edu, Nov 26, 2026) plus a full summer 2028 contract at ' + usd(TR.summer_2028) + ' (PROJECTED from $3,540 in 2026). Total ' + usd(TR.y1) + '.</li><li>2028-29: ' + usd(TR.sem_2829) + ' a semester (PROJECTED, +5%), fall and spring only. Total ' + usd(TR.y2) + '.</li><li>Rent there covers furniture, power, water and internet.</li><li>Parking: every option assumes each person already has an FSU permit, so no permit cost is in any number.</li></ul>') +
     q('What do the PROJECTED and CHECK PRICE tags mean?', '<ul><li>A figure with no PROJECTED tag was read from the source named, on the date shown. These are asking rents, not quotes or signed leases.</li><li>PROJECTED marks a figure from a search snippet, an older page, a range on a call-for-price page, or arithmetic on this page, such as the yearly rent steps and the per-person totals built from them.</li><li>CHECK PRICE marks a price that looks wrong or unclear, for example when it is not clear whether it is per bed or for the whole unit. These are hidden until &quot;Hide doubtful prices&quot; is switched off, and are left out of the rankings and medians.</li><li>On the map a pale fill means the price is PROJECTED.</li></ul>') +
-    q('What is the Pareto frontier on the Value page?', '<ul><li>Each place gets a score out of 100 from the factors you count: space each, a bathroom each, a newer building, amenities stated and, if chosen, closeness to campus and garage or covered parking. A place is on the Pareto frontier when nothing cheaper scores higher. A second frontier can be drawn for only the places that meet one condition, such as within a mile of campus.</li><li>A factor a listing does not state counts as typical. Year built and amenities are still being collected, so for now most places count as typical on those two.</li></ul>') +
+    q('How is parking counted?', '<ul><li>Each person is counted with one space at the building. A fee the building states is used; free or included parking counts $0. Where a fee is not stated, the cost line says PROJECTED and the place&#39;s panel says what was assumed: student complexes with a parking garage count the median fee of those that state one, and other places count $0.</li><li>Each place&#39;s panel shows the parking type, the parking cost and EV charging, with &ldquo;Not stated&rdquo; where the listing says nothing. Map filters can show only free parking, garage or covered parking, or EV charging on site.</li><li>Traditions Hall needs an FSU parking permit, which is not counted in any option.</li></ul>') +
+    q('What is the Pareto frontier on the Value page?', '<ul><li>Each place gets a score out of 100 from the factors you count: space each, a bathroom each, a newer building, amenities stated and, if chosen, closeness to campus, garage or covered parking and EV charging. A place is on the Pareto frontier when nothing cheaper scores higher. A second frontier can be drawn for only the places that meet one condition, such as within a mile of campus.</li><li>A factor a listing does not state counts as typical. Year built and amenities are still being collected, so for now most places count as typical on those two.</li></ul>') +
     q('What does charging an electric car cost?', '<ul><li>At home on the City&#39;s standard rate: about $41 to $46 per 1,000 miles. On its nights-and-weekends plan: about $23 (PROJECTED from City rates read Nov 27, 2026).</li><li>Public fast charging: the Tesla Supercharger on W Pensacola St showed $0.39 to $0.61 a kWh (Nov 27, 2026), about $117 to $183 per 1,000 miles.</li><li>Almost no listing states a charger or its fee. A house with a garage or a driveway outlet is the realistic way to charge at home.</li></ul>') +
     q('What is missing from the data?', '<ul><li>' + n + ' off-campus places are listed. ' + anyp.length + ' have a price for at least one size and ' + p2.length + ' have a 2BR price; ' + v2.length + ' of those 2BR prices were read on a listing page and the rest come from search snippets (PROJECTED).</li><li>' + fl.length + ' prices look wrong or unclear. They are marked CHECK PRICE and hidden until "Hide doubtful prices" is switched off.</li><li>' + rv.length + ' places have upsides or downsides from listings or reviews; the rest have none.</li><li>Some complexes post no rates until they release them for the year, and some sites could not be read.</li>' + (un.length ? '<li>Not placed on the map (no usable address): ' + un.map(function(b){ return esc(b.name); }).join('; ') + '.</li>' : '') + '</ul>') +
     q('Where do the numbers come from?', '<ul><li>FSU&#39;s Off-Campus Housing Marketplace (offcampushousing.fsu.edu), read Nov 27, 2026: rents by floor plan and the utilities each listing shows as included.</li><li>Each complex&#39;s own website where one could be found (floor plans, rates, fees, specials, construction updates), read Nov 27, 2026.</li><li>Listings: Apartments.com, Zillow (houses and townhomes within 4 miles), Zumper, RentCafe, Amber Student, Apartment List, FSU Off-Campus Housing, and the public vacancy pages of Student Housing Solutions, Phoenix South and Rent Tallahassee, read Nov 26 to 27, 2026. Each place lists its own links.</li><li>Utility rates, fees and taxes: City of Tallahassee (talgov.com) rate, fee and budget pages, read Nov 26 to 27, 2026. Reviews: Google Maps, for the cheapest options only.</li><li>Under construction: developer sites and trade press (Reign, Leo, Icon).</li><li>Flood zones: FEMA National Flood Hazard Layer at each mapped point, read Nov 27, 2026.</li><li>Base map, positions and public chargers: OpenStreetMap contributors. Addresses placed with Nominatim; drive times from the public OSRM server (free-flow).</li><li>Bus stops and routes: StarMetro schedule feed dated May 2024, so routes are PROJECTED.</li></ul>');
@@ -1259,7 +1303,7 @@ function renderControls(){ $('f-type').value = S.type || ''; $('f-lease').value 
   Array.prototype.forEach.call(document.querySelectorAll('.chip'), function(c){ c.setAttribute('aria-pressed', String(!!S[c.getAttribute('data-f')])); }); $('f-dist').value = S.dist || '';
   var n = activeFilters(), bd = $('filters-badge'); bd.hidden = !n; bd.textContent = n ? String(n) : ''; $('filters-btn').setAttribute('aria-label', 'Filters' + (n ? ', ' + n + ' changed' : ''));
   placeInd(); }
-function save(){ store.set('tlh-housing-v2', { plan:S.plan, lease:S.lease, type:S.type, beats:S.beats, util:S.util, power:S.power, furn:S.furn, newb:S.newb, ver:S.ver, priced:S.priced, clean:S.clean, ev:S.ev, dist:S.dist, sort:S.sort, dir:S.dir, cols:S.cols, vw:S.vw, v2:S.v2 }); }
+function save(){ store.set('tlh-housing-v2', { plan:S.plan, lease:S.lease, type:S.type, beats:S.beats, util:S.util, power:S.power, furn:S.furn, newb:S.newb, ver:S.ver, priced:S.priced, clean:S.clean, ev:S.ev, pfree:S.pfree, pcov:S.pcov, evon:S.evon, dist:S.dist, sort:S.sort, dir:S.dir, cols:S.cols, vw:S.vw, v2:S.v2 }); }
 function refresh(animate){ renderControls(); renderMarkers(); renderTable(animate); renderDetail(); renderAnswer(); renderSizeSel(); valueFresh = !!animate; renderValue(); save(); }
 function setSetup(planKey, lease){ var changed = false;
   if (planKey && planKey !== S.plan){ S.plan = planKey; changed = true; }
@@ -1303,20 +1347,22 @@ var FACTORS = [
   { k:'age', name:'Newer building', w:1 },
   { k:'amen', name:'Amenities stated', w:1 },
   { k:'near', name:'Close to campus', w:0 },
-  { k:'park', name:'Parking: garage or covered', w:0 }];
+  { k:'park', name:'Parking: garage or covered', w:0 },
+  { k:'ev', name:'EV charging', w:0 }];
 if (!S.vw || typeof S.vw !== 'object') S.vw = {};
 FACTORS.forEach(function(f){ if ([0, 1, 2].indexOf(S.vw[f.k]) < 0) S.vw[f.k] = (S.vf && typeof S.vf[f.k] === 'boolean') ? (S.vf[f.k] ? 1 : 0) : f.w; });
 delete S.vf;
-var SECOND = [['', 'None'], ['near1', 'Within 1 mile of campus'], ['near2', 'Within 2 miles of campus'], ['bath', 'Bathroom each'], ['furn', 'Furnished'], ['garage', 'Garage or covered parking'], ['bed', 'Leased by the bed'], ['joint', 'Joint lease']];
+var SECOND = [['', 'None'], ['near1', 'Within 1 mile of campus'], ['near2', 'Within 2 miles of campus'], ['bath', 'Bathroom each'], ['furn', 'Furnished'], ['garage', 'Garage or covered parking'], ['pfree', 'Free parking'], ['ev', 'EV charging on site'], ['bed', 'Leased by the bed'], ['joint', 'Joint lease']];
 if (!SECOND.some(function(o){ return o[0] === S.v2; })) S.v2 = '';
-function parkCovered(b){ var k = b.parking || {}, t = String(k.type || '').toLowerCase(), h = b.house || {}, a = b.amenities || {};
-  if (/garage|carport|covered|deck/.test(t) || h.garage === true || a.covered_parking === true) return true;
-  if (t || k.monthly_cost != null || h.driveway === true || a.covered_parking === false) return false; return null; }
+function parkCovered(b){ var k = b.parking || {}, t = String(k.type || '').toLowerCase(), h = b.house || {}, a = b.amenities || {}, ks = parkKinds(b);
+  if (ks.some(function(x){ return x === 'garage_deck' || x === 'covered' || x === 'private_garage'; }) || /garage|carport|covered|deck/.test(t) || h.garage === true || a.covered_parking === true) return true;
+  if (ks.length || t || k.monthly_cost != null || (k.cost_basis && k.cost_basis !== 'not_stated') || h.driveway === true || a.covered_parking === false) return false; return null; }
 function parkScore(b){ var c = parkCovered(b); if (c === null) return null; if (c) return 1; var k = b.parking || {}, t = String(k.type || '').toLowerCase();
-  return (k.monthly_cost === 0 || /free|included|driveway|off-street/.test(t) || (b.house || {}).driveway === true) ? 0.6 : 0.4; }
+  var ks = parkKinds(b); if (ks.length === 1 && ks[0] === 'street') return 0.2;
+  return (parkFree(b) || k.monthly_cost === 0 || /free|included|driveway|off-street/.test(t) || ks.indexOf('driveway') >= 0 || (b.house || {}).driveway === true) ? 0.6 : 0.4; }
 function inSecond(b, k){ switch (k){
   case 'near1': return b.miles_straight != null && b.miles_straight <= 1; case 'near2': return b.miles_straight != null && b.miles_straight <= 2;
-  case 'bath': return bathEach(b) === true; case 'furn': return (b.included || {}).furnished === true; case 'garage': return parkCovered(b) === true;
+  case 'bath': return bathEach(b) === true; case 'furn': return (b.included || {}).furnished === true; case 'garage': return parkCovered(b) === true; case 'pfree': return parkFree(b); case 'ev': return evOn(b);
   case 'bed': return leaseOf(b) === 'bed'; case 'joint': return leaseOf(b) === 'joint'; } return false; }
 function activeFactors(){ var n = PEOPLE[S.plan]; return FACTORS.filter(function(f){ return S.vw[f.k] > 0 && !(f.k === 'bath' && n === 1); }); }
 function scoreSet(V){
@@ -1328,7 +1374,7 @@ function scoreSet(V){
     case 'age': var y = yearOf(b); return y == null ? null : Math.max(0, Math.min(1, (y - 1970) / 55));
     case 'amen': return amenKnown(b) ? Math.min(1, amenCount(b) / 6) : null;
     case 'near': return b.miles_straight == null ? null : Math.max(0, 1 - b.miles_straight / 4);
-    case 'park': return parkScore(b); } return null; };
+    case 'park': return parkScore(b); case 'ev': return evScore(b); } return null; };
   var fill = {}, cover = {}; act.forEach(function(f){ var vals = V.map(function(b){ return raw(b, f.k); }).filter(function(v){ return v != null; }); fill[f.k] = vals.length ? med(vals) : 0.5; cover[f.k] = vals.length; });
   var wsum = act.reduce(function(s, f){ return s + S.vw[f.k]; }, 0), out = {};
   V.forEach(function(b){ var known = 0, sum = 0;
@@ -1353,8 +1399,8 @@ function renderValue(){
   if (curPage !== 'value') return;
   var n = PEOPLE[S.plan], V = valueSet(), R = scoreSet(V), F = frontierOf(V, R.sc); VS = { V: V, R: R, F: F };
   var lease = S.lease === 'bed' ? ' by the bed' : S.lease === 'joint' ? ' on a joint lease' : '';
-  var fnames = R.act.map(function(f){ return f.name.toLowerCase(); });
-  var covAll = function(k){ return V.filter(function(b){ return k === 'age' ? yearOf(b) : k === 'amen' ? amenKnown(b) : k === 'space' ? spaceEach(b) != null : k === 'bath' ? bathEach(b) != null : k === 'park' ? parkCovered(b) !== null : b.miles_straight != null; }).length; };
+  var fnames = R.act.map(function(f){ return f.name.toLowerCase().replace(/\bev\b/g, 'EV'); });
+  var covAll = function(k){ return V.filter(function(b){ return k === 'age' ? yearOf(b) : k === 'amen' ? amenKnown(b) : k === 'space' ? spaceEach(b) != null : k === 'bath' ? bathEach(b) != null : k === 'park' ? parkCovered(b) !== null : k === 'ev' ? evScore(b) !== null : b.miles_straight != null; }).length; };
   $('val-adjust-sum').textContent = R.act.length ? R.act.map(function(f){ return f.name.split(':')[0] + (S.vw[f.k] === 2 ? ' x2' : ''); }).join(', ') : 'nothing counted';
   $('val-factors').innerHTML = FACTORS.map(function(f){ var off = f.k === 'bath' && n === 1, w = off ? 0 : S.vw[f.k];
     return '<div class="vw-row"><div class="vw-name">' + f.name + '<small>' + (off ? 'every 1BR has its own' : 'known for ' + covAll(f.k) + ' of ' + V.length) + '</small></div><div class="vw-seg" role="group" aria-label="' + esc(f.name) + '">' +
@@ -1369,7 +1415,7 @@ function renderValue(){
   drawValueChart();
   var f2 = VS.F2;
   $('val-front2').hidden = !f2;
-  if (f2) $('val-front2').innerHTML = '<h3><i class="k-line2" aria-hidden="true"></i>Second frontier: ' + esc(f2.label.toLowerCase()) + ' <span class="note">' + f2.n + ' places</span></h3>' + (f2.front.length ? '<div class="picklist">' + f2.front.map(function(b, ix){ var p = plan(b), s = R.sc[b.id], sp = spaceEach(b), bw = bathWord(b);
+  if (f2) $('val-front2').innerHTML = '<h3><i class="k-line2" aria-hidden="true"></i>Second frontier: ' + esc(f2.label.toLowerCase().replace(/\bev\b/g, 'EV')) + ' <span class="note">' + f2.n + ' places</span></h3>' + (f2.front.length ? '<div class="picklist">' + f2.front.map(function(b, ix){ var p = plan(b), s = R.sc[b.id], sp = spaceEach(b), bw = bathWord(b);
     return '<button type="button" data-id="' + esc(b.id) + '"><span class="n"><span class="fnum f2">' + String.fromCharCode(65 + ix) + '</span>' + esc(b.name) + ' ' + tagFor(p) + '</span><span class="m">' + usd(p.m1) + '/mo</span><span class="s">' + ['score ' + s.score, sp != null ? sp.toLocaleString('en-US') + ' sq ft each' : '', bw && bw !== 'baths not listed' ? bw : '', b.miles_straight != null ? b.miles_straight.toFixed(1) + ' mi' : ''].filter(Boolean).join(' &middot; ') + '</span></button>'; }).join('') + '</div>' : '<p class="hint">Too few of these places have enough data to rank.</p>');
   /* best at each price */
   var fr = F.front;
@@ -1411,10 +1457,10 @@ function renderValue(){
   $('val-picks').innerHTML = lists.map(function(L){ return '<div><h3>' + L[0] + '</h3><p class="why">' + L[1] + '</p><div class="picklist">' + (L[2].length ? L[2].map(function(b){ var p = plan(b), sp = spaceEach(b), bw = bathWord(b), s = R.sc[b.id];
     return '<button type="button" data-id="' + esc(b.id) + '"><span class="n"><span class="dot" style="--c:' + colorVar(b) + '"></span>' + esc(b.name) + ' ' + tagFor(p) + '</span><span class="m">' + usd(p.m1) + '/mo</span><span class="s">' + ['score ' + s.score, sp != null ? sp.toLocaleString('en-US') + ' sq ft each' : '', bw && bw !== 'baths not listed' ? bw : '', b.miles_straight != null ? b.miles_straight.toFixed(1) + ' mi' : ''].filter(Boolean).join(' &middot; ') + '</span></button>'; }).join('') : '<p class="hint" style="padding:10px 0">None match this setup.</p>') + '</div></div>'; }).join('');
   $('val-method').innerHTML = '<ul><li>The line is a Pareto frontier, the same idea as the charts that compare AI models by cost and ability. Each dot is a place, cost per person across and score up. A place is on the frontier when nothing cheaper scores higher, so the frontier is the best you can get at each price. Anything below it has a place on it that is cheaper, better, or both.</li>' +
-    '<li>The score is out of 100. Each factor set to Counts has the same weight and Double counts twice. Space each ranks the place against the others shown (top of the range 1, bottom 0). Bathroom each is 1 when the layout has as many bathrooms as bedrooms. Newer building runs from 0 for 1970 or older to 1 for 2025. Amenities stated gives a sixth of a point for each of: furnished, washer and dryer in unit, pool, gym, study room, shuttle, gated, covered parking, pets allowed, dishwasher, balcony (half for some units), up to 1. Close to campus runs from 1 at the Bellamy Building to 0 at 4 miles. Parking scores 1 for a garage, carport or covered spot, 0.6 for a free or included spot and 0.4 for a paid open one; the parking fee itself is already in the monthly cost.</li>' +
+    '<li>The score is out of 100. Each factor set to Counts has the same weight and Double counts twice. Space each ranks the place against the others shown (top of the range 1, bottom 0). Bathroom each is 1 when the layout has as many bathrooms as bedrooms. Newer building runs from 0 for 1970 or older to 1 for 2025. Amenities stated gives a sixth of a point for each of: furnished, washer and dryer in unit, pool, gym, study room, shuttle, gated, covered parking, pets allowed, dishwasher, balcony (half for some units), up to 1. Close to campus runs from 1 at the Bellamy Building to 0 at 4 miles. Parking scores 1 for a garage, carport or covered spot, 0.6 for a free or included spot, 0.4 for a paid open one and 0.2 for street parking only; the parking fee itself is already in the monthly cost. EV charging scores 1 for a charger on site or a 240V outlet at the home, 0.5 for a private garage with no outlet stated and 0 when the listing says there is none.</li>' +
     '<li>A second frontier redraws the line using only the places that meet one condition, such as within a mile of campus, so you can see what that condition costs at each level.</li>' +
     '<li>A factor a listing does not state is counted as typical, the median of the places shown. A place needs at least half the factors known to be on the line; the others show faded.</li>' +
-    '<li>Known for the ' + V.length + ' priced places shown: space ' + covAll('space') + (n > 1 ? ', bathrooms ' + covAll('bath') : '') + ', year built ' + covAll('age') + ', amenities ' + covAll('amen') + ', parking ' + covAll('park') + ', distance ' + covAll('near') + '. Year built, amenities and parking are still being collected from listings and county records, so most places count as typical on those for now.</li>' +
+    '<li>Known for the ' + V.length + ' priced places shown: space ' + covAll('space') + (n > 1 ? ', bathrooms ' + covAll('bath') : '') + ', year built ' + covAll('age') + ', amenities ' + covAll('amen') + ', parking ' + covAll('park') + ', EV charging ' + covAll('ev') + ', distance ' + covAll('near') + '. Year built, amenities, parking and EV charging are still being collected from listings and county records, so most places count as typical on those for now.</li>' +
     '<li>Kitchens: the only kitchen detail listings state often enough is a dishwasher, which counts as an amenity. Amenities are the building&#39;s own claims, not checked in person.</li>' +
     '<li>Space each is the median floor area listed for this size at the place, divided by the people sharing it, so a 900 sq ft 2BR is 450 sq ft each, kitchen and living room included.</li></ul>';
   if (valueCard && !R.sc[valueCard]) valueCard = null;
@@ -1453,7 +1499,7 @@ function drawValueChart(){
   g += '<g class="vc-nums">' + F.front.map(function(b, i){ var px = X(plan(b).m1), py = Y(R.sc[b.id].score); return '<text x="' + (px - 9).toFixed(1) + '" y="' + (py - 9).toFixed(1) + '" text-anchor="end">' + (i + 1) + '</text>'; }).join('') + '</g>';
   valueFresh = false;
   box.innerHTML = '<svg viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" height="' + H + '" role="img" aria-label="Chart of ' + V.length + ' places, cost per person a month across and score up. ' + F.front.length + ' are on the Pareto frontier; the table below lists them.">' + g + '</svg>';
-  $('val-key').innerHTML = '<span><i class="k-line"></i>Pareto frontier</span>' + (F2 ? '<span><i class="k-line2"></i>Second frontier: ' + esc(F2.label.toLowerCase()) + '</span>' : '') + '<span><i style="background:var(--s1)"></i>Place' + (PEOPLE[S.plan] > 1 ? ', filled: bathroom each' : '') + '</span>' + (PEOPLE[S.plan] > 1 ? '<span><i style="background:var(--surface);box-shadow:inset 0 0 0 2px var(--s1)"></i>Hollow: shared bathroom</span>' : '') + '<span><i style="background:var(--s1);opacity:.3"></i>Faded: too little data to rank</span><span>Color: cost against Traditions, as on the map</span>';
+  $('val-key').innerHTML = '<span><i class="k-line"></i>Pareto frontier</span>' + (F2 ? '<span><i class="k-line2"></i>Second frontier: ' + esc(F2.label.toLowerCase().replace(/\bev\b/g, 'EV')) + '</span>' : '') + '<span><i style="background:var(--s1)"></i>Place' + (PEOPLE[S.plan] > 1 ? ', filled: bathroom each' : '') + '</span>' + (PEOPLE[S.plan] > 1 ? '<span><i style="background:var(--surface);box-shadow:inset 0 0 0 2px var(--s1)"></i>Hollow: shared bathroom</span>' : '') + '<span><i style="background:var(--s1);opacity:.3"></i>Faded: too little data to rank</span><span>Color: cost against Traditions, as on the map</span>';
 }
 function showValueCard(id){
   var el = $('val-card'), b = id && ALL.filter(function(x){ return x.id === id; })[0], p = b && plan(b), s = VS && b && VS.R.sc[b.id];
