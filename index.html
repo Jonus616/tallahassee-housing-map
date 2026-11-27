@@ -824,7 +824,7 @@ details.adjust>summary .chev{color:var(--accent)}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.js"></script>
 <script src="assets/basemap.js?v=7fe38ccd9b"></script>
-<script src="assets/buildings.js?v=e6da5b3f13"></script>
+<script src="assets/buildings.js?v=25a88cc700"></script>
 <script>
 (function(){
 'use strict';
@@ -1280,13 +1280,13 @@ function bathEach(b){ var n = PEOPLE[S.plan]; if (n === 1) return true; var p = 
   return x ? x[1] >= n : null; }
 function bathWord(b){ if (PEOPLE[S.plan] === 1) return ''; var v = bathEach(b); return v === true ? 'bathroom each' : v === false ? 'shared bathroom' : 'baths not listed'; }
 var AMEN = [['pool','pool'],['gym','gym'],['study_room','study room'],['shuttle','shuttle to campus'],['gated','gated'],['covered_parking','covered parking'],['pet_friendly','pets allowed'],['dishwasher','dishwasher'],['balcony','balcony']];
-function amenKnown(b){ var a = b.amenities, i = b.included || {}; return !!(a && Object.keys(a).length) || i.furnished === true || i.furnished === false || !!i.washer_dryer; }
+function amenKnown(b){ var a = b.amenities, i = b.included || {}; return !!(a && Object.keys(a).length) || i.furnished === true || i.furnished === false || i.furnished === 'optional' || !!i.washer_dryer; }
 function amenList(b){ var a = b.amenities || {}, i = b.included || {}, o = [];
-  if (i.furnished === true) o.push('furnished'); if (i.washer_dryer === 'in_unit') o.push('washer and dryer in unit');
+  if (i.furnished === true) o.push('furnished'); else if (i.furnished === 'optional') o.push('furnished on request'); if (i.washer_dryer === 'in_unit') o.push('washer and dryer in unit');
   AMEN.forEach(function(k){ if (a[k[0]] === true) o.push(k[1]); else if (a[k[0]] === 'some_units') o.push(k[1] + ' in some units'); });
   return o; }
 function amenCount(b){ var a = b.amenities || {}, i = b.included || {}, n = 0;
-  if (i.furnished === true) n++; if (i.washer_dryer === 'in_unit') n++;
+  if (i.furnished === true) n++; else if (i.furnished === 'optional') n += 0.5; if (i.washer_dryer === 'in_unit') n++;
   AMEN.forEach(function(k){ if (a[k[0]] === true) n++; else if (a[k[0]] === 'some_units') n += 0.5; }); return n; }
 function yearOf(b){ var y = +b.year_built; return y >= 1900 && y <= 2030 ? y : null; }
 function factsLine(b){ if (!plan(b)) return ''; var sp = spaceEach(b), o = [], y = yearOf(b);
