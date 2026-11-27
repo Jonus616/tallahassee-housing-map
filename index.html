@@ -615,6 +615,19 @@ details.adjust>summary .chev{color:var(--accent)}
 @media (max-width: 640px){ .vw-seg button{min-width:0;padding:6px 8px} .vw-row{flex-wrap:wrap} .vw-second select{max-width:100%;width:100%} }
 .vw-second{grid-column:1/-1;justify-content:flex-start;gap:16px}
 .vw-second select{max-width:100%}
+
+/* map page, pass 13: Map / Satellite switch (GitHub build only) */
+.mapmode{position:absolute;top:10px;right:10px;z-index:600;display:flex;flex-direction:column;align-items:flex-end;gap:6px;pointer-events:none;max-width:calc(100% - 80px)}
+.mapmode[hidden]{display:none}
+.mm-seg{display:flex;border:1px solid var(--line-strong);border-radius:6px;overflow:hidden;box-shadow:var(--shadow);pointer-events:auto;background:var(--surface)}
+.mm-seg button{border:0;background:var(--surface);color:var(--ink);font:600 13px var(--body);padding:7px 12px;min-height:34px;cursor:pointer}
+.mm-seg button+button{border-left:1px solid var(--line-strong)}
+.mm-seg button:hover{background:var(--hover-tint)}
+.mm-seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+.mm-seg button:focus-visible{outline:2px solid var(--accent);outline-offset:-3px}
+.mapmode-note{margin:0;background:var(--surface);color:var(--muted);font-size:11.5px;line-height:1.35;padding:4px 8px;border-radius:4px;border:1px solid var(--line);box-shadow:var(--shadow);max-width:230px;text-align:right;pointer-events:auto}
+.mapbox.sat,.mapbox.sat #lmap,.mapbox.sat .leaflet-container{background:#262a25}
+.mapbox.sat .pin-label{color:#fff;text-shadow:0 0 3px #000,0 0 3px #000,0 0 5px #000}
 </style>
 </head>
 <body>
@@ -741,6 +754,7 @@ details.adjust>summary .chev{color:var(--accent)}
           <div class="panel map-panel">
             <div class="mapbox">
               <div id="lmap" role="application" aria-label="Map of Tallahassee housing options"></div>
+              <div class="mapmode" id="mapmode" hidden><div class="mm-seg" role="group" aria-label="Map style"><button type="button" data-mode="map" aria-pressed="true">Map</button><button type="button" data-mode="sat" aria-pressed="false">Satellite</button></div><p class="mapmode-note" id="mapmode-note" hidden>Aerial photos from about 2024; newer buildings may show as construction sites.</p></div>
               <details class="legend" id="legend" open>
                 <summary><span>Legend</span><span class="chev" aria-hidden="true"></span></summary>
                 <div class="acc-body">
@@ -966,8 +980,19 @@ var narrow = window.matchMedia('(max-width: 980px)');
 $('page-map').hidden = false;
 var map = L.map('lmap', { minZoom: 11, maxZoom: 18, zoomSnap: 1, maxBounds: [[30.30, -84.47], [30.60, -84.09]], maxBoundsViscosity: 0.8, attributionControl: true, tap: true, zoomAnimation: !RM.matches, markerZoomAnimation: !RM.matches, fadeAnimation: !RM.matches })
   .setView([META.campus[0], META.campus[1] - 0.004], narrow.matches ? 13 : 14);
-map.attributionControl.setPrefix(false).addAttribution('Base map &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>');
-var base = new Base({ tileSize: 256, minZoom: 11, maxZoom: 18, updateWhenZooming: false, keepBuffer: 2 }).addTo(map);
+map.attributionControl.setPrefix(false);
+var base = new Base({ tileSize: 256, minZoom: 11, maxZoom: 18, updateWhenZooming: false, keepBuffer: 2, attribution: 'Base map &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>' }).addTo(map);
+/* satellite view: only where the page loads its scripts as files (the GitHub site), since the one-file build cannot load outside images */
+var SAT_OK = !!document.querySelector('script[src^="assets/basemap.js"]'), sat = null;
+function setBase(m){ if (!SAT_OK) m = 'map';
+  if (m === 'sat'){ if (!sat) sat = L.tileLayer('https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/{z}/{y}/{x}', { minZoom: 11, maxZoom: 18, maxNativeZoom: 16, keepBuffer: 2, attribution: 'Aerial photos: USDA, USGS The National Map: Orthoimagery' });
+    if (map.hasLayer(base)) map.removeLayer(base); if (!map.hasLayer(sat)) sat.addTo(map); }
+  else { if (sat && map.hasLayer(sat)) map.removeLayer(sat); if (!map.hasLayer(base)) base.addTo(map); }
+  document.querySelector('.mapbox').classList.toggle('sat', m === 'sat');
+  Array.prototype.forEach.call(document.querySelectorAll('#mapmode button[data-mode]'), function(b){ b.setAttribute('aria-pressed', String(b.getAttribute('data-mode') === m)); });
+  $('mapmode-note').hidden = m !== 'sat'; }
+if (SAT_OK){ $('mapmode').hidden = false; setBase(store.get('tlh-housing-base') === 'sat' ? 'sat' : 'map');
+  $('mapmode').addEventListener('click', function(e){ var b = e.target.closest('button[data-mode]'); if (!b) return; var m = b.getAttribute('data-mode'); setBase(m); store.set('tlh-housing-base', m); }); }
 function retheme(){ readTheme(); base.redraw(); }
 window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', retheme);
 new MutationObserver(retheme).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
