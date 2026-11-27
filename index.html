@@ -588,6 +588,33 @@ table.vfront{min-width:760px}
 table.vfront td.amen{white-space:normal;min-width:180px;max-width:280px;text-align:left}
 table.vfront th:nth-child(7){text-align:left}
 .fnum{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 5px;margin-right:8px;border-radius:10px;background:var(--accent);color:var(--accent-ink);font-size:12px;font-weight:700;font-variant-numeric:tabular-nums}
+
+/* value page, pass 11: adjust panel, weights, second frontier */
+details.adjust{border:1px solid var(--line-strong);border-radius:6px;background:var(--surface);min-width:0}
+details.adjust>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 14px;font-weight:700;font-size:15px}
+details.adjust>summary::-webkit-details-marker{display:none}
+details.adjust>summary:hover{background:var(--hover-tint)}
+details.adjust>summary .chev{color:var(--accent)}
+.adjust-sum{font-weight:400;color:var(--muted);font-size:13.5px;margin-left:6px}
+.vw{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:2px 28px;padding:4px 14px 14px}
+.vw-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid var(--line);min-width:0}
+.vw-name{font-weight:700;font-size:14px;min-width:0}
+.vw-name small{display:block;font-weight:400;color:var(--muted);font-size:12.5px}
+.vw-seg{display:flex;flex:none;border:1px solid var(--line-strong);border-radius:6px;overflow:hidden}
+.vw-seg button{border:0;border-left:1px solid var(--line-strong);background:var(--surface);color:var(--ink);font-size:13px;font-weight:600;padding:6px 10px;cursor:pointer;min-width:56px}
+.vw-seg button:first-child{border-left:0}
+.vw-seg button:hover{background:var(--hover-tint)}
+.vw-seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+.vw-seg button:disabled{opacity:.45;cursor:not-allowed}
+.vw-second select{flex:none;max-width:56%}
+.vc-front2{fill:none;stroke:var(--c1);stroke-width:2.5;stroke-dasharray:7 5;stroke-linejoin:round}
+.vc-nums.n2 text{fill:var(--c2)}
+.vc-key i.k-line2,.val-front2 i.k-line2{display:inline-block;width:18px;height:0;border-top:3px dashed var(--c1);border-radius:0;background:none;vertical-align:middle;margin-right:6px}
+.val-front2 h3{font-size:15px;margin-bottom:6px}
+.fnum.f2{background:var(--c1);color:#1b1b1b}
+@media (max-width: 640px){ .vw-seg button{min-width:0;padding:6px 8px} .vw-row{flex-wrap:wrap} .vw-second select{max-width:100%;width:100%} }
+.vw-second{grid-column:1/-1;justify-content:flex-start;gap:16px}
+.vw-second select{max-width:100%}
 </style>
 </head>
 <body>
@@ -742,12 +769,14 @@ table.vfront th:nth-child(7){text-align:left}
 
       <section class="page" id="page-value" data-page="value" aria-labelledby="value-h" hidden>
         <h1 class="answer-h" id="value-h" tabindex="-1" aria-live="polite">What the money buys</h1>
-        <div class="vf filter-row" id="val-factors" role="group" aria-label="Count toward the score"></div>
+        <details class="adjust" id="val-adjust"><summary><span>Adjust the frontier <span class="adjust-sum" id="val-adjust-sum"></span></span><span class="chev" aria-hidden="true"></span></summary>
+          <div class="vw" id="val-factors" role="group" aria-label="What counts toward the score"></div></details>
         <div class="val-chart-wrap">
           <div id="val-chart"></div>
           <div class="vc-key" id="val-key"></div>
           <div class="val-card" id="val-card" aria-live="polite"></div>
         </div>
+        <div class="val-front2" id="val-front2" hidden></div>
         <div class="lead-scroll"><table class="lead vfront" id="val-front"></table></div>
         <h2 class="sub-h" id="val-bands-h">What each price band gets you</h2>
         <p class="lede" id="val-bands-say"></p>
@@ -1205,7 +1234,7 @@ function renderMethod(){
     q('What do the 2027-28 and 2028-29 totals cover?', '<ul><li>2027-28 is a 12-month lease from Aug 2027 plus application and admin fees and one person&#39;s share of used furniture. 2028-29 is the same lease renewed at +2% for the full 12 months, Aug 2028 to Jul 2029, even though the second academic year ends in May 2029; Traditions for that year is fall and spring only. A new lease elsewhere in 2028 adds about ' + usd(175) + ' in fees.</li><li>A Nov 2026 asking rent is raised 2% for an Aug 2027 lease and 2% again for Aug 2028 (PROJECTED). A rent already quoted for Aug 2027 is not raised the first year.</li><li>Yearly totals add application and admin fees, the City&#39;s $37 connection charge where the tenants hold the account (talgov.com, Nov 27, 2026) and a $600 share of used furniture where the unit is unfurnished. Deposits are refundable and left out, including the City&#39;s $210 utility deposit for a unit.</li></ul>') +
     q('Where does the Traditions Hall figure come from?', '<ul><li>2027-28: ' + usd(TR.sem_2728) + ' a person a semester for a 2BR shared by two (housing.fsu.edu, Nov 26, 2026) plus a full summer 2028 contract at ' + usd(TR.summer_2028) + ' (PROJECTED from $3,540 in 2026). Total ' + usd(TR.y1) + '.</li><li>2028-29: ' + usd(TR.sem_2829) + ' a semester (PROJECTED, +5%), fall and spring only. Total ' + usd(TR.y2) + '.</li><li>Rent there covers furniture, power, water and internet.</li><li>Parking: every option assumes each person already has an FSU permit, so no permit cost is in any number.</li></ul>') +
     q('What do the PROJECTED and CHECK PRICE tags mean?', '<ul><li>A figure with no PROJECTED tag was read from the source named, on the date shown. These are asking rents, not quotes or signed leases.</li><li>PROJECTED marks a figure from a search snippet, an older page, a range on a call-for-price page, or arithmetic on this page, such as the yearly rent steps and the per-person totals built from them.</li><li>CHECK PRICE marks a price that looks wrong or unclear, for example when it is not clear whether it is per bed or for the whole unit. These are hidden until &quot;Hide doubtful prices&quot; is switched off, and are left out of the rankings and medians.</li><li>On the map a pale fill means the price is PROJECTED.</li></ul>') +
-    q('How does the Value page pick the best place at each price?', '<ul><li>Each place gets a score out of 100 from the factors switched on: space each, a bathroom each, a newer building, amenities stated and, if chosen, closeness to campus. A place is on the best-value line when nothing cheaper scores higher.</li><li>A factor a listing does not state counts as typical. Year built and amenities are still being collected, so for now most places count as typical on those two.</li></ul>') +
+    q('What is the Pareto frontier on the Value page?', '<ul><li>Each place gets a score out of 100 from the factors you count: space each, a bathroom each, a newer building, amenities stated and, if chosen, closeness to campus and garage or covered parking. A place is on the Pareto frontier when nothing cheaper scores higher. A second frontier can be drawn for only the places that meet one condition, such as within a mile of campus.</li><li>A factor a listing does not state counts as typical. Year built and amenities are still being collected, so for now most places count as typical on those two.</li></ul>') +
     q('What does charging an electric car cost?', '<ul><li>At home on the City&#39;s standard rate: about $41 to $46 per 1,000 miles. On its nights-and-weekends plan: about $23 (PROJECTED from City rates read Nov 27, 2026).</li><li>Public fast charging: the Tesla Supercharger on W Pensacola St showed $0.39 to $0.61 a kWh (Nov 27, 2026), about $117 to $183 per 1,000 miles.</li><li>Almost no listing states a charger or its fee. A house with a garage or a driveway outlet is the realistic way to charge at home.</li></ul>') +
     q('What is missing from the data?', '<ul><li>' + n + ' off-campus places are listed. ' + anyp.length + ' have a price for at least one size and ' + p2.length + ' have a 2BR price; ' + v2.length + ' of those 2BR prices were read on a listing page and the rest come from search snippets (PROJECTED).</li><li>' + fl.length + ' prices look wrong or unclear. They are marked CHECK PRICE and hidden until "Hide doubtful prices" is switched off.</li><li>' + rv.length + ' places have upsides or downsides from listings or reviews; the rest have none.</li><li>Some complexes post no rates until they release them for the year, and some sites could not be read.</li>' + (un.length ? '<li>Not placed on the map (no usable address): ' + un.map(function(b){ return esc(b.name); }).join('; ') + '.</li>' : '') + '</ul>') +
     q('Where do the numbers come from?', '<ul><li>FSU&#39;s Off-Campus Housing Marketplace (offcampushousing.fsu.edu), read Nov 27, 2026: rents by floor plan and the utilities each listing shows as included.</li><li>Each complex&#39;s own website where one could be found (floor plans, rates, fees, specials, construction updates), read Nov 27, 2026.</li><li>Listings: Apartments.com, Zillow (houses and townhomes within 4 miles), Zumper, RentCafe, Amber Student, Apartment List, FSU Off-Campus Housing, and the public vacancy pages of Student Housing Solutions, Phoenix South and Rent Tallahassee, read Nov 26 to 27, 2026. Each place lists its own links.</li><li>Utility rates, fees and taxes: City of Tallahassee (talgov.com) rate, fee and budget pages, read Nov 26 to 27, 2026. Reviews: Google Maps, for the cheapest options only.</li><li>Under construction: developer sites and trade press (Reign, Leo, Icon).</li><li>Flood zones: FEMA National Flood Hazard Layer at each mapped point, read Nov 27, 2026.</li><li>Base map, positions and public chargers: OpenStreetMap contributors. Addresses placed with Nominatim; drive times from the public OSRM server (free-flow).</li><li>Bus stops and routes: StarMetro schedule feed dated May 2024, so routes are PROJECTED.</li></ul>');
@@ -1230,7 +1259,7 @@ function renderControls(){ $('f-type').value = S.type || ''; $('f-lease').value 
   Array.prototype.forEach.call(document.querySelectorAll('.chip'), function(c){ c.setAttribute('aria-pressed', String(!!S[c.getAttribute('data-f')])); }); $('f-dist').value = S.dist || '';
   var n = activeFilters(), bd = $('filters-badge'); bd.hidden = !n; bd.textContent = n ? String(n) : ''; $('filters-btn').setAttribute('aria-label', 'Filters' + (n ? ', ' + n + ' changed' : ''));
   placeInd(); }
-function save(){ store.set('tlh-housing-v2', { plan:S.plan, lease:S.lease, type:S.type, beats:S.beats, util:S.util, power:S.power, furn:S.furn, newb:S.newb, ver:S.ver, priced:S.priced, clean:S.clean, ev:S.ev, dist:S.dist, sort:S.sort, dir:S.dir, cols:S.cols, vf:S.vf }); }
+function save(){ store.set('tlh-housing-v2', { plan:S.plan, lease:S.lease, type:S.type, beats:S.beats, util:S.util, power:S.power, furn:S.furn, newb:S.newb, ver:S.ver, priced:S.priced, clean:S.clean, ev:S.ev, dist:S.dist, sort:S.sort, dir:S.dir, cols:S.cols, vw:S.vw, v2:S.v2 }); }
 function refresh(animate){ renderControls(); renderMarkers(); renderTable(animate); renderDetail(); renderAnswer(); renderSizeSel(); valueFresh = !!animate; renderValue(); save(); }
 function setSetup(planKey, lease){ var changed = false;
   if (planKey && planKey !== S.plan){ S.plan = planKey; changed = true; }
@@ -1269,14 +1298,27 @@ function factsLine(b){ if (!plan(b)) return ''; var sp = spaceEach(b), o = [], y
 
 /* the score: each chosen factor scored 0 to 1, averaged, shown out of 100 */
 var FACTORS = [
-  { k:'space', name:'Space each', on:true },
-  { k:'bath', name:'Bathroom each', on:true },
-  { k:'age', name:'Newer building', on:true },
-  { k:'amen', name:'Amenities stated', on:true },
-  { k:'near', name:'Close to campus', on:false }];
-if (!S.vf || typeof S.vf !== 'object') S.vf = {};
-FACTORS.forEach(function(f){ if (typeof S.vf[f.k] !== 'boolean') S.vf[f.k] = f.on; });
-function activeFactors(){ var n = PEOPLE[S.plan]; return FACTORS.filter(function(f){ return S.vf[f.k] && !(f.k === 'bath' && n === 1); }); }
+  { k:'space', name:'Space each', w:1 },
+  { k:'bath', name:'Bathroom each', w:1 },
+  { k:'age', name:'Newer building', w:1 },
+  { k:'amen', name:'Amenities stated', w:1 },
+  { k:'near', name:'Close to campus', w:0 },
+  { k:'park', name:'Parking: garage or covered', w:0 }];
+if (!S.vw || typeof S.vw !== 'object') S.vw = {};
+FACTORS.forEach(function(f){ if ([0, 1, 2].indexOf(S.vw[f.k]) < 0) S.vw[f.k] = (S.vf && typeof S.vf[f.k] === 'boolean') ? (S.vf[f.k] ? 1 : 0) : f.w; });
+delete S.vf;
+var SECOND = [['', 'None'], ['near1', 'Within 1 mile of campus'], ['near2', 'Within 2 miles of campus'], ['bath', 'Bathroom each'], ['furn', 'Furnished'], ['garage', 'Garage or covered parking'], ['bed', 'Leased by the bed'], ['joint', 'Joint lease']];
+if (!SECOND.some(function(o){ return o[0] === S.v2; })) S.v2 = '';
+function parkCovered(b){ var k = b.parking || {}, t = String(k.type || '').toLowerCase(), h = b.house || {}, a = b.amenities || {};
+  if (/garage|carport|covered|deck/.test(t) || h.garage === true || a.covered_parking === true) return true;
+  if (t || k.monthly_cost != null || h.driveway === true || a.covered_parking === false) return false; return null; }
+function parkScore(b){ var c = parkCovered(b); if (c === null) return null; if (c) return 1; var k = b.parking || {}, t = String(k.type || '').toLowerCase();
+  return (k.monthly_cost === 0 || /free|included|driveway|off-street/.test(t) || (b.house || {}).driveway === true) ? 0.6 : 0.4; }
+function inSecond(b, k){ switch (k){
+  case 'near1': return b.miles_straight != null && b.miles_straight <= 1; case 'near2': return b.miles_straight != null && b.miles_straight <= 2;
+  case 'bath': return bathEach(b) === true; case 'furn': return (b.included || {}).furnished === true; case 'garage': return parkCovered(b) === true;
+  case 'bed': return leaseOf(b) === 'bed'; case 'joint': return leaseOf(b) === 'joint'; } return false; }
+function activeFactors(){ var n = PEOPLE[S.plan]; return FACTORS.filter(function(f){ return S.vw[f.k] > 0 && !(f.k === 'bath' && n === 1); }); }
 function scoreSet(V){
   var act = activeFactors(), sp = V.map(spaceEach).filter(function(v){ return v != null; }).sort(function(a, b){ return a - b; });
   var rank = function(v){ if (sp.length < 2) return 0.5; var lo = 0, hi = 0; while (lo < sp.length && sp[lo] < v) lo++; hi = lo; while (hi < sp.length && sp[hi] === v) hi++; return ((lo + hi - 1) / 2) / (sp.length - 1); };
@@ -1285,11 +1327,13 @@ function scoreSet(V){
     case 'bath': var t = bathEach(b); return t == null ? null : (t ? 1 : 0);
     case 'age': var y = yearOf(b); return y == null ? null : Math.max(0, Math.min(1, (y - 1970) / 55));
     case 'amen': return amenKnown(b) ? Math.min(1, amenCount(b) / 6) : null;
-    case 'near': return b.miles_straight == null ? null : Math.max(0, 1 - b.miles_straight / 4); } return null; };
+    case 'near': return b.miles_straight == null ? null : Math.max(0, 1 - b.miles_straight / 4);
+    case 'park': return parkScore(b); } return null; };
   var fill = {}, cover = {}; act.forEach(function(f){ var vals = V.map(function(b){ return raw(b, f.k); }).filter(function(v){ return v != null; }); fill[f.k] = vals.length ? med(vals) : 0.5; cover[f.k] = vals.length; });
-  var out = {}; V.forEach(function(b){ var known = 0, sum = 0;
-    act.forEach(function(f){ var r = raw(b, f.k); if (r != null) known++; sum += r == null ? fill[f.k] : r; });
-    out[b.id] = { score: act.length ? Math.round(100 * sum / act.length) : 0, known: known, of: act.length }; });
+  var wsum = act.reduce(function(s, f){ return s + S.vw[f.k]; }, 0), out = {};
+  V.forEach(function(b){ var known = 0, sum = 0;
+    act.forEach(function(f){ var r = raw(b, f.k); if (r != null) known++; sum += S.vw[f.k] * (r == null ? fill[f.k] : r); });
+    out[b.id] = { score: wsum ? Math.round(100 * sum / wsum) : 0, known: known, of: act.length }; });
   return { act: act, sc: out, cover: cover };
 }
 function frontierOf(V, sc){
@@ -1310,16 +1354,26 @@ function renderValue(){
   var n = PEOPLE[S.plan], V = valueSet(), R = scoreSet(V), F = frontierOf(V, R.sc); VS = { V: V, R: R, F: F };
   var lease = S.lease === 'bed' ? ' by the bed' : S.lease === 'joint' ? ' on a joint lease' : '';
   var fnames = R.act.map(function(f){ return f.name.toLowerCase(); });
-  $('val-factors').innerHTML = '<span class="filter-label">Count toward the score</span><div class="chips">' + FACTORS.map(function(f){ var off = f.k === 'bath' && n === 1;
-    return '<button type="button" class="chip" data-vf="' + f.k + '" aria-pressed="' + (!off && S.vf[f.k] ? 'true' : 'false') + '"' + (off ? ' disabled title="Every 1BR has its own bathroom"' : '') + '>' + f.name + ' <span class="cov">' + (R.cover[f.k] != null ? R.cover[f.k] : '') + '</span></button>'; }).join('') + '</div>';
+  var covAll = function(k){ return V.filter(function(b){ return k === 'age' ? yearOf(b) : k === 'amen' ? amenKnown(b) : k === 'space' ? spaceEach(b) != null : k === 'bath' ? bathEach(b) != null : k === 'park' ? parkCovered(b) !== null : b.miles_straight != null; }).length; };
+  $('val-adjust-sum').textContent = R.act.length ? R.act.map(function(f){ return f.name.split(':')[0] + (S.vw[f.k] === 2 ? ' x2' : ''); }).join(', ') : 'nothing counted';
+  $('val-factors').innerHTML = FACTORS.map(function(f){ var off = f.k === 'bath' && n === 1, w = off ? 0 : S.vw[f.k];
+    return '<div class="vw-row"><div class="vw-name">' + f.name + '<small>' + (off ? 'every 1BR has its own' : 'known for ' + covAll(f.k) + ' of ' + V.length) + '</small></div><div class="vw-seg" role="group" aria-label="' + esc(f.name) + '">' +
+      [[0, 'Off'], [1, 'Counts'], [2, 'Double']].map(function(o){ return '<button type="button" data-vw="' + f.k + '" data-w="' + o[0] + '" aria-pressed="' + (w === o[0]) + '"' + (off ? ' disabled' : '') + '>' + o[1] + '</button>'; }).join('') + '</div></div>'; }).join('') +
+    '<div class="vw-row vw-second"><label class="vw-name" for="val-second">Draw a second frontier<small>only places that meet one condition</small></label><select id="val-second">' + SECOND.map(function(o){ return '<option value="' + o[0] + '"' + (S.v2 === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></div>';
   $('value-h').innerHTML = !R.act.length ? 'Choose at least one thing to score<span class="soft">The chart ranks places by what they offer for the price.</span>'
-    : F.front.length ? F.front.length + ' ' + VPEOPLE[S.plan] + lease + ' are the best value at their price' +
-      '<span class="soft">Nothing cheaper scores higher on ' + andList(fnames) + '. The line joins them, from the cheapest up to the highest score.</span>'
+    : F.front.length ? F.front.length + ' ' + VPEOPLE[S.plan] + lease + ' sit on the Pareto frontier' +
+      '<span class="soft">Nothing cheaper scores higher on ' + andList(fnames) + ', so each is the best you can get at its price.</span>'
     : 'Too few ' + VPEOPLE[S.plan] + lease + ' have enough data to rank<span class="soft">Try another size, lease or fewer filters.</span>';
+  VS.F2 = null;
+  if (S.v2 && R.act.length){ var sub = V.filter(function(b){ return inSecond(b, S.v2); }); VS.F2 = frontierOf(sub, R.sc); VS.F2.label = SECOND.filter(function(o){ return o[0] === S.v2; })[0][1]; VS.F2.n = sub.length; }
   drawValueChart();
+  var f2 = VS.F2;
+  $('val-front2').hidden = !f2;
+  if (f2) $('val-front2').innerHTML = '<h3><i class="k-line2" aria-hidden="true"></i>Second frontier: ' + esc(f2.label.toLowerCase()) + ' <span class="note">' + f2.n + ' places</span></h3>' + (f2.front.length ? '<div class="picklist">' + f2.front.map(function(b, ix){ var p = plan(b), s = R.sc[b.id], sp = spaceEach(b), bw = bathWord(b);
+    return '<button type="button" data-id="' + esc(b.id) + '"><span class="n"><span class="fnum f2">' + String.fromCharCode(65 + ix) + '</span>' + esc(b.name) + ' ' + tagFor(p) + '</span><span class="m">' + usd(p.m1) + '/mo</span><span class="s">' + ['score ' + s.score, sp != null ? sp.toLocaleString('en-US') + ' sq ft each' : '', bw && bw !== 'baths not listed' ? bw : '', b.miles_straight != null ? b.miles_straight.toFixed(1) + ' mi' : ''].filter(Boolean).join(' &middot; ') + '</span></button>'; }).join('') + '</div>' : '<p class="hint">Too few of these places have enough data to rank.</p>');
   /* best at each price */
   var fr = F.front;
-  $('val-front').innerHTML = fr.length ? '<thead><tr><th scope="col">Best at its price</th><th scope="col">Per person a month</th><th scope="col">Score</th><th scope="col">Space each</th>' + (n > 1 ? '<th scope="col">Bathroom</th>' : '') + '<th scope="col">Built</th><th scope="col">Amenities stated</th><th scope="col">Miles</th></tr></thead><tbody>' +
+  $('val-front').innerHTML = fr.length ? '<thead><tr><th scope="col">On the Pareto frontier</th><th scope="col">Per person a month</th><th scope="col">Score</th><th scope="col">Space each</th>' + (n > 1 ? '<th scope="col">Bathroom</th>' : '') + '<th scope="col">Built</th><th scope="col">Amenities stated</th><th scope="col">Miles</th></tr></thead><tbody>' +
     fr.map(function(b, ix){ var p = plan(b), s = R.sc[b.id], sp = spaceEach(b), bt = bathEach(b), y = yearOf(b), al = amenList(b);
       return '<tr class="pick" data-id="' + esc(b.id) + '" tabindex="0"><td><span class="fnum">' + (ix + 1) + '</span><span class="dot" style="--c:' + colorVar(b) + '"></span>' + esc(b.name) + ' ' + tagFor(p) + (s.known < s.of ? '<div class="note">' + s.known + ' of ' + s.of + ' factors known; the rest counted as typical</div>' : '') + '</td><td class="num"><b>' + usd(p.m1) + '</b></td><td class="num"><b>' + s.score + '</b></td><td class="num">' + (sp != null ? sp.toLocaleString('en-US') + ' sq ft' : '<span class="note">not listed</span>') + '</td>' +
         (n > 1 ? '<td class="num">' + (bt === true ? 'each' : bt === false ? 'shared' : '<span class="note">not listed</span>') + '</td>' : '') + '<td class="num">' + (y || '<span class="note">not stated</span>') + '</td><td class="l amen">' + (al.length ? esc(al.join(', ')) : '<span class="note">none stated</span>') + '</td><td class="num">' + (b.miles_straight != null ? b.miles_straight.toFixed(1) : '') + '</td></tr>'; }).join('') + '</tbody>'
@@ -1356,11 +1410,11 @@ function renderValue(){
   lists.push(['Cheapest furnished', 'Where the listing says furnished', by(V.filter(function(b){ return (b.included || {}).furnished === true; }), m1)]);
   $('val-picks').innerHTML = lists.map(function(L){ return '<div><h3>' + L[0] + '</h3><p class="why">' + L[1] + '</p><div class="picklist">' + (L[2].length ? L[2].map(function(b){ var p = plan(b), sp = spaceEach(b), bw = bathWord(b), s = R.sc[b.id];
     return '<button type="button" data-id="' + esc(b.id) + '"><span class="n"><span class="dot" style="--c:' + colorVar(b) + '"></span>' + esc(b.name) + ' ' + tagFor(p) + '</span><span class="m">' + usd(p.m1) + '/mo</span><span class="s">' + ['score ' + s.score, sp != null ? sp.toLocaleString('en-US') + ' sq ft each' : '', bw && bw !== 'baths not listed' ? bw : '', b.miles_straight != null ? b.miles_straight.toFixed(1) + ' mi' : ''].filter(Boolean).join(' &middot; ') + '</span></button>'; }).join('') : '<p class="hint" style="padding:10px 0">None match this setup.</p>') + '</div></div>'; }).join('');
-  var cov = function(k){ return R.cover[k] != null ? R.cover[k] : V.filter(function(b){ return k === 'age' ? yearOf(b) : k === 'amen' ? amenKnown(b) : k === 'space' ? spaceEach(b) != null : k === 'bath' ? bathEach(b) != null : b.miles_straight != null; }).length; };
-  $('val-method').innerHTML = '<ul><li>The chart works like the cost-against-ability charts used to compare AI models. Each dot is a place, cost per person across and score up. A place is on the line when nothing cheaper scores higher, so the line is the best you can get at each price. Anything below the line has a place on the line that is cheaper, better, or both.</li>' +
-    '<li>The score is out of 100: each factor you switch on counts equally. Space each ranks the place against the others shown (top of the range 1, bottom 0). Bathroom each is 1 when the layout has as many bathrooms as bedrooms. Newer building runs from 0 for 1970 or older to 1 for 2025. Amenities stated gives a sixth of a point for each of: furnished, washer and dryer in unit, pool, gym, study room, shuttle, gated, covered parking, pets allowed, dishwasher, balcony (half for some units), up to 1. Close to campus runs from 1 at the Bellamy Building to 0 at 4 miles.</li>' +
+  $('val-method').innerHTML = '<ul><li>The line is a Pareto frontier, the same idea as the charts that compare AI models by cost and ability. Each dot is a place, cost per person across and score up. A place is on the frontier when nothing cheaper scores higher, so the frontier is the best you can get at each price. Anything below it has a place on it that is cheaper, better, or both.</li>' +
+    '<li>The score is out of 100. Each factor set to Counts has the same weight and Double counts twice. Space each ranks the place against the others shown (top of the range 1, bottom 0). Bathroom each is 1 when the layout has as many bathrooms as bedrooms. Newer building runs from 0 for 1970 or older to 1 for 2025. Amenities stated gives a sixth of a point for each of: furnished, washer and dryer in unit, pool, gym, study room, shuttle, gated, covered parking, pets allowed, dishwasher, balcony (half for some units), up to 1. Close to campus runs from 1 at the Bellamy Building to 0 at 4 miles. Parking scores 1 for a garage, carport or covered spot, 0.6 for a free or included spot and 0.4 for a paid open one; the parking fee itself is already in the monthly cost.</li>' +
+    '<li>A second frontier redraws the line using only the places that meet one condition, such as within a mile of campus, so you can see what that condition costs at each level.</li>' +
     '<li>A factor a listing does not state is counted as typical, the median of the places shown. A place needs at least half the factors known to be on the line; the others show faded.</li>' +
-    '<li>Known for the ' + V.length + ' priced places shown: space ' + cov('space') + (n > 1 ? ', bathrooms ' + cov('bath') : '') + ', year built ' + cov('age') + ', amenities ' + cov('amen') + ', distance ' + cov('near') + '. Year built and amenities are still being collected from listings and county records, so most places count as typical on those two for now.</li>' +
+    '<li>Known for the ' + V.length + ' priced places shown: space ' + covAll('space') + (n > 1 ? ', bathrooms ' + covAll('bath') : '') + ', year built ' + covAll('age') + ', amenities ' + covAll('amen') + ', parking ' + covAll('park') + ', distance ' + covAll('near') + '. Year built, amenities and parking are still being collected from listings and county records, so most places count as typical on those for now.</li>' +
     '<li>Kitchens: the only kitchen detail listings state often enough is a dishwasher, which counts as an amenity. Amenities are the building&#39;s own claims, not checked in person.</li>' +
     '<li>Space each is the median floor area listed for this size at the place, divided by the people sharing it, so a 900 sq ft 2BR is 450 sq ft each, kitchen and living room included.</li></ul>';
   if (valueCard && !R.sc[valueCard]) valueCard = null;
@@ -1379,7 +1433,7 @@ function drawValueChart(){
   g += '<g class="vc-grid">'; for (t = x0; t <= x1 + 1e-6; t += sx) g += '<line x1="' + X(t) + '" x2="' + X(t) + '" y1="' + Y(y0) + '" y2="' + Y(y1) + '"/>'; for (t = y0; t <= y1; t += sy) g += '<line x1="' + X(x0) + '" x2="' + X(x1) + '" y1="' + Y(t) + '" y2="' + Y(t) + '"/>'; g += '</g>';
   g += '<g class="vc-axis">'; for (t = x0; t <= x1 + 1e-6; t += sx) g += '<text x="' + X(t) + '" y="' + (H - m.b + 16) + '" text-anchor="middle">' + usd(t) + '</text>'; for (t = y0; t <= y1; t += sy) g += '<text x="' + (m.l - 8) + '" y="' + (Y(t) + 4) + '" text-anchor="end">' + t + '</text>'; g += '</g>';
   g += '<text class="vc-title" x="' + ((m.l + W - m.r) / 2) + '" y="' + (H - 4) + '" text-anchor="middle">Per person a month, all in</text>';
-  g += '<text class="vc-title" x="' + m.l + '" y="' + (m.t - 10) + '" text-anchor="start">' + (phone ? 'Score' : 'Score, out of 100') + '</text>';
+  g += '<text class="vc-title" x="' + m.l + '" y="' + (m.t - 10) + '" text-anchor="start">Score, out of 100</text>';
   var tx = X(TR.monthly_equiv_y1); g += '<line class="vc-trad" x1="' + tx + '" x2="' + tx + '" y1="' + Y(y0) + '" y2="' + Y(y1) + '"/><text class="vc-tradlab" x="' + (tx - 4) + '" y="' + (m.t - 10) + '" text-anchor="end">Traditions ' + usd(TR.monthly_equiv_y1) + '</text>';
   var on = {}; F.front.forEach(function(b, i){ on[b.id] = i + 1; });
   var elig = {}; F.eligible.forEach(function(b){ elig[b.id] = 1; });
@@ -1389,13 +1443,17 @@ function drawValueChart(){
     d += ' H' + X(x1).toFixed(1);
     var area = d + ' V' + Y(y0).toFixed(1) + ' H' + X(plan(F.front[0]).m1).toFixed(1) + ' Z';
     g += '<path class="vc-farea" d="' + area + '"/><path class="vc-front" d="' + d + '"/>'; }
+  var F2 = VS.F2, on2 = {};
+  if (F2 && F2.front.length){ var d2 = '', l2 = false; F2.front.forEach(function(b, i){ on2[b.id] = i + 1; var px = X(plan(b).m1), py = Y(R.sc[b.id].score); d2 += l2 ? ' H' + px.toFixed(1) + ' V' + py.toFixed(1) : 'M' + px.toFixed(1) + ' ' + py.toFixed(1); l2 = true; });
+    d2 += ' H' + X(x1).toFixed(1); g += '<path class="vc-front2" d="' + d2 + '"/>'; }
   var order = V.slice().sort(function(a, b){ return ((on[a.id] ? 2 : elig[a.id] ? 1 : 0) - (on[b.id] ? 2 : elig[b.id] ? 1 : 0)) || ((a.id === valueCard) - (b.id === valueCard)); });
   g += '<g class="vc-pts' + (valueFresh ? ' fresh' : '') + '">' + order.map(function(b){ var p = plan(b), s = R.sc[b.id], cls = 'vp' + (on[b.id] ? ' fr' : '') + (!elig[b.id] ? ' faint' : '') + (bathEach(b) === false && PEOPLE[S.plan] > 1 ? ' open' : '') + (b.id === valueCard ? ' on' : '');
     return '<circle class="' + cls + '" data-id="' + esc(b.id) + '" cx="' + X(p.m1).toFixed(1) + '" cy="' + Y(s.score).toFixed(1) + '" r="' + (on[b.id] ? (phone ? 6.5 : 7.5) : (phone ? 4.5 : 5.5)) + '" style="--c:' + colorVar(b) + '"><title>' + esc(b.name) + ': ' + usd(p.m1) + ' a month, score ' + s.score + '</title></circle>'; }).join('') + '</g>';
-  g += '<g class="vc-nums">' + F.front.map(function(b, i){ var px = X(plan(b).m1), py = Y(R.sc[b.id].score); return i % 2 ? '<text x="' + (px + 9).toFixed(1) + '" y="' + (py + 17).toFixed(1) + '" text-anchor="start">' + (i + 1) + '</text>' : '<text x="' + (px - 9).toFixed(1) + '" y="' + (py - 9).toFixed(1) + '" text-anchor="end">' + (i + 1) + '</text>'; }).join('') + '</g>';
+  if (F2) g += '<g class="vc-nums n2">' + F2.front.map(function(b){ var px = X(plan(b).m1), py = Y(R.sc[b.id].score); return '<text x="' + (px + 9).toFixed(1) + '" y="' + (py + (on[b.id] ? 17 : 4)).toFixed(1) + '" text-anchor="start">' + String.fromCharCode(64 + on2[b.id]) + '</text>'; }).join('') + '</g>';
+  g += '<g class="vc-nums">' + F.front.map(function(b, i){ var px = X(plan(b).m1), py = Y(R.sc[b.id].score); return '<text x="' + (px - 9).toFixed(1) + '" y="' + (py - 9).toFixed(1) + '" text-anchor="end">' + (i + 1) + '</text>'; }).join('') + '</g>';
   valueFresh = false;
-  box.innerHTML = '<svg viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" height="' + H + '" role="img" aria-label="Chart of ' + V.length + ' places, cost per person a month across and score up. ' + F.front.length + ' are on the best-value line; the table below lists them.">' + g + '</svg>';
-  $('val-key').innerHTML = '<span><i class="k-line"></i>Best value line</span><span><i style="background:var(--s1)"></i>Place' + (PEOPLE[S.plan] > 1 ? ', filled: bathroom each' : '') + '</span>' + (PEOPLE[S.plan] > 1 ? '<span><i style="background:var(--surface);box-shadow:inset 0 0 0 2px var(--s1)"></i>Hollow: shared bathroom</span>' : '') + '<span><i style="background:var(--s1);opacity:.3"></i>Faded: too little data to rank</span><span>Color: cost against Traditions, as on the map</span>';
+  box.innerHTML = '<svg viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" height="' + H + '" role="img" aria-label="Chart of ' + V.length + ' places, cost per person a month across and score up. ' + F.front.length + ' are on the Pareto frontier; the table below lists them.">' + g + '</svg>';
+  $('val-key').innerHTML = '<span><i class="k-line"></i>Pareto frontier</span>' + (F2 ? '<span><i class="k-line2"></i>Second frontier: ' + esc(F2.label.toLowerCase()) + '</span>' : '') + '<span><i style="background:var(--s1)"></i>Place' + (PEOPLE[S.plan] > 1 ? ', filled: bathroom each' : '') + '</span>' + (PEOPLE[S.plan] > 1 ? '<span><i style="background:var(--surface);box-shadow:inset 0 0 0 2px var(--s1)"></i>Hollow: shared bathroom</span>' : '') + '<span><i style="background:var(--s1);opacity:.3"></i>Faded: too little data to rank</span><span>Color: cost against Traditions, as on the map</span>';
 }
 function showValueCard(id){
   var el = $('val-card'), b = id && ALL.filter(function(x){ return x.id === id; })[0], p = b && plan(b), s = VS && b && VS.R.sc[b.id];
@@ -1465,7 +1523,9 @@ $('val-chart').addEventListener('pointerover', function(e){ if (e.pointerType !=
 $('val-chart').addEventListener('pointerleave', function(e){ if (e.pointerType === 'mouse') showValueCard(valueCard); });
 $('val-chart').addEventListener('click', function(e){ var c = e.target.closest('.vp'); if (!c) return; valueCard = c.getAttribute('data-id'); showValueCard(valueCard); });
 $('val-card').addEventListener('click', function(e){ var b = e.target.closest('button[data-id]'); if (b) select(b.getAttribute('data-id'), true, true); });
-$('val-factors').addEventListener('click', function(e){ var b = e.target.closest('button[data-vf]'); if (!b || b.disabled) return; S.vf[b.getAttribute('data-vf')] = !S.vf[b.getAttribute('data-vf')]; save(); valueFresh = true; renderValue(); var nb = document.querySelector('#val-factors button[data-vf="' + b.getAttribute('data-vf') + '"]'); if (nb) nb.focus(); });
+$('val-factors').addEventListener('click', function(e){ var b = e.target.closest('button[data-vw]'); if (!b || b.disabled) return; var k = b.getAttribute('data-vw'), w = +b.getAttribute('data-w'); if (S.vw[k] === w) return; S.vw[k] = w; save(); valueFresh = true; renderValue(); var nb = document.querySelector('#val-factors button[data-vw="' + k + '"][data-w="' + w + '"]'); if (nb) nb.focus(); });
+$('val-factors').addEventListener('change', function(e){ if (e.target.id !== 'val-second') return; S.v2 = e.target.value; save(); renderValue(); var s = $('val-second'); if (s) s.focus(); });
+$('val-front2').addEventListener('click', function(e){ var b = e.target.closest('button[data-id]'); if (b) select(b.getAttribute('data-id'), true, true); });
 $('val-front').addEventListener('click', function(e){ var tr = e.target.closest('tr.pick'); if (tr) select(tr.getAttribute('data-id'), true, true); });
 $('val-front').addEventListener('keydown', function(e){ if (e.key === 'Enter'){ var tr = e.target.closest('tr.pick'); if (tr) select(tr.getAttribute('data-id'), true, true); } });
 $('val-picks').addEventListener('click', function(e){ var b = e.target.closest('button[data-id]'); if (b) select(b.getAttribute('data-id'), true, true); });
@@ -1473,7 +1533,7 @@ var vT; window.addEventListener('resize', function(){ if (curPage !== 'value') r
 map.on('click', function(){ if (S.sel) closeDetail(); });
 narrow.addEventListener('change', function(){ renderDetail(); map.invalidateSize(); placeInd(); measureBar(); });
 window.addEventListener('resize', function(){ placeInd(); });
-if (narrow.matches) $('legend').removeAttribute('open');
+if (narrow.matches) $('legend').removeAttribute('open'); else $('val-adjust').setAttribute('open', '');
 var setupEl = $('setup');
 function measureBar(){ var hh = document.querySelector('.site-header').offsetHeight; document.documentElement.style.setProperty('--bar-h', (narrow.matches ? 44 : hh + setupEl.offsetHeight) + 'px'); }
 measureBar(); window.addEventListener('resize', measureBar);
