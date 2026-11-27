@@ -644,6 +644,19 @@ details.adjust>summary .chev{color:var(--accent)}
 .mm-pill[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 .mm-pill:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .mm-seg[hidden],.mm-pill[hidden]{display:none}
+
+/* pass 15: stack sizes */
+.stack-btn{flex:none;border:1px solid var(--line-strong);border-radius:6px;background:var(--surface);color:var(--ink);font:600 14px var(--body);padding:8px 12px;min-height:40px;cursor:pointer}
+.stack-btn:hover{background:var(--hover-tint)}
+.stack-btn[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.stack-btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.seg.multi .seg-ind{opacity:0}
+.seg.multi button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+.seg.multi button.focus{box-shadow:inset 0 -3px 0 var(--accent-ink)}
+table.mini.bysize{margin:10px 0 4px}
+table.mini.bysize tr.on td{font-weight:700}
+.mp-short{display:none}
+@media (max-width: 479px){ .mp-long{display:none} .mp-short{display:inline} .stack-btn{padding:8px 10px} }
 </style>
 </head>
 <body>
@@ -698,6 +711,7 @@ details.adjust>summary .chev{color:var(--accent)}
         <button type="button" id="plan-3BR" data-plan="3BR" aria-pressed="false" aria-label="3BR, three people">3BR</button>
         <button type="button" id="plan-4BR" data-plan="4BR" aria-pressed="false" aria-label="4BR, four people">4BR</button>
       </div>
+      <button type="button" class="stack-btn" id="stack-btn" aria-pressed="false" title="Pick more than one size; the Map and List show the cheapest per person of the sizes picked">Stack sizes</button>
       <label class="lease-field" for="f-lease"><span class="lease-word">Lease</span>
         <select id="f-lease"><option value="">any lease</option><option value="joint">joint lease (whole unit)</option><option value="bed">by the bed (student complex)</option></select></label>
       <button type="button" class="filters-btn" id="filters-btn" aria-expanded="false" aria-controls="filters">Filters <span class="badge" id="filters-badge" hidden></span><span class="chev" aria-hidden="true"></span></button>
@@ -770,7 +784,7 @@ details.adjust>summary .chev{color:var(--accent)}
           <div class="panel map-panel">
             <div class="mapbox">
               <div id="lmap" role="application" aria-label="Map of Tallahassee housing options"></div>
-              <div class="mapmode" id="mapmode"><div class="mm-seg" id="mm-seg" role="group" aria-label="Map style" hidden><button type="button" data-mode="map" aria-pressed="true">Map</button><button type="button" data-mode="sat" aria-pressed="false">Satellite</button></div><button type="button" class="mm-pill" id="map-all" aria-pressed="false" hidden>Show places with no <span id="map-all-size">2BR</span> price (<span id="map-all-n">0</span>)</button><p class="mapmode-note" id="mapmode-note" hidden>Aerial photos from about 2024; newer buildings may show as construction sites.</p></div>
+              <div class="mapmode" id="mapmode"><div class="mm-seg" id="mm-seg" role="group" aria-label="Map style" hidden><button type="button" data-mode="map" aria-pressed="true">Map</button><button type="button" data-mode="sat" aria-pressed="false">Satellite</button></div><button type="button" class="mm-pill" id="map-all" aria-pressed="false" hidden><span class="mp-long">Hide places with no <span id="map-all-size">2BR</span> price</span><span class="mp-short">Hide places with no price</span> (<span id="map-all-n">0</span>)</button><p class="mapmode-note" id="mapmode-note" hidden>Aerial photos from about 2024; newer buildings may show as construction sites.</p></div>
               <details class="legend" id="legend" open>
                 <summary><span>Legend</span><span class="chev" aria-hidden="true"></span></summary>
                 <div class="acc-body">
@@ -784,7 +798,7 @@ details.adjust>summary .chev{color:var(--accent)}
                   <div class="row"><span class="sw" style="background:var(--surface);box-shadow:0 0 0 2px var(--none)"></span>No price found yet</div>
                   <div class="row"><span class="sw-cl">8</span><span>Group of places, colored by its cheapest; zoom in to split</span></div>
                   <details class="legend-more"><summary><span>Shapes and symbols</span><span class="chev" aria-hidden="true"></span></summary>
-                    <div class="acc-body legend-key">Round: apartment on a joint lease. Square: by the bed. House shape: townhome or house. Diamond: not open yet. Pale fill: price from a search snippet (PROJECTED). Star: Traditions. A filled number is a group colored by its cheapest place; a dashed one is a group with no price at the size chosen. Places with no price at that size stay off the map until you switch them on at the top right.</div></details>
+                    <div class="acc-body legend-key">Round: apartment on a joint lease. Square: by the bed. House shape: townhome or house. Diamond: not open yet. Pale fill: price from a search snippet (PROJECTED). Star: Traditions. A filled number is a group colored by its cheapest place; a dashed one is a group with no price at the size chosen. The switch at the top right hides places with no price at that size. Stack sizes picks several sizes at once; a place then shows the cheapest per person of those sizes.</div></details>
                 </div>
               </details>
             </div>
@@ -873,9 +887,12 @@ var store = { get: function(k){ try { return JSON.parse(localStorage.getItem(k))
 var RM = window.matchMedia('(prefers-reduced-motion: reduce)');
 var PAGE = 50;
 
-var S = Object.assign({ plan:'2BR', lease:'', type:'', beats:false, util:false, power:false, furn:false, newb:false, ver:false, priced:false, clean:true, ev:false, pfree:false, pcov:false, evon:false, dist:'', q:'', sort:'y1', dir:1, sel:null, cols:false, mapAll:false }, store.get('tlh-housing-v2') || {});
+var S = Object.assign({ plan:'2BR', lease:'', type:'', beats:false, util:false, power:false, furn:false, newb:false, ver:false, priced:false, clean:true, ev:false, pfree:false, pcov:false, evon:false, dist:'', q:'', sort:'y1', dir:1, sel:null, cols:false, stack:false, sizes:null, hideUnp:false }, store.get('tlh-housing-v2') || {});
 S.sel = null; S.q = ''; S.limit = PAGE; S.picksAll = false;
 if (['1BR','2BR','3BR','4BR'].indexOf(S.plan) < 0) S.plan = '2BR';
+var SIZES = ['1BR','2BR','3BR','4BR'];
+S.sizes = Array.isArray(S.sizes) ? SIZES.filter(function(k){ return S.sizes.indexOf(k) >= 0; }) : [];
+if (!S.stack || !S.sizes.length) S.sizes = [S.plan]; if (S.sizes.indexOf(S.plan) < 0) S.plan = S.sizes[S.sizes.length - 1]; delete S.mapAll;
 if (['', 'joint', 'bed'].indexOf(S.lease) < 0) S.lease = '';
 var DEFAULTS = { type:'', beats:false, util:false, power:false, furn:false, newb:false, ver:false, priced:false, clean:true, ev:false, pfree:false, pcov:false, evon:false, dist:'', q:'' };
 var PLAN_NAME = { '1BR':'1BR, one person', '2BR':'2BR, two people', '3BR':'3BR, three people', '4BR':'4BR, four people' };
@@ -885,7 +902,14 @@ var PEOPLE = { '1BR':1, '2BR':2, '3BR':3, '4BR':4 };
 var isHome = function(b){ return b.map_class === 'house' || b.map_class === 'townhome'; };
 
 /* ---------- derived fields ---------- */
-function plan(b){ return b.plans ? b.plans[S.plan] : null; }
+var CTX_STACK = true;
+function sizesOn(){ return S.stack && CTX_STACK ? S.sizes : [S.plan]; }
+function stacked(){ return S.stack && S.sizes.length > 1; }
+function orList(a){ return a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' or ' + a[a.length - 1]; }
+function sizesLabel(){ var k = sizesOn(); return k.length === 4 ? '1BR to 4BR' : orList(k); }
+function plan(b){ if (!b.plans) return null; var ks = sizesOn(); if (ks.length === 1) return b.plans[ks[0]] || null;
+  var best = null; ks.forEach(function(k){ var p = b.plans[k]; if (p && (!best || p.y1 < best.y1)) best = p; }); return best; }
+function single(fn){ return function(){ var s = CTX_STACK; CTX_STACK = false; try { return fn.apply(this, arguments); } finally { CTX_STACK = s; } }; }
 function isRead(p){ return !!p && p.label !== 'PROJECTED'; }
 function notOpen(b){ return b.map_class === 'pipeline' || b.status === 'under_construction' || b.status === 'planned'; }
 function isNew(b){ return notOpen(b) || (+b.year_built >= 2025); }
@@ -898,6 +922,7 @@ function leaseOf(b){ var p = plan(b); if (p && p.basis) return p.basis === 'per_
 function leaseOk(b){ return !S.lease || leaseOf(b) === S.lease; }
 function inclList(b){ var i = b.included || {}, o = []; if (i.electric === true) o.push('Power'); if (i.water === true) o.push('Water'); if (i.trash === true) o.push('Trash'); if (i.internet === true) o.push('Internet'); if (i.furnished === true) o.push('Furniture'); return o; }
 function haversine(a, b){ var R = 3958.8, p1 = a[0]*Math.PI/180, p2 = b[0]*Math.PI/180, dl = (b[1]-a[1])*Math.PI/180; var h = Math.pow(Math.sin((p2-p1)/2),2) + Math.cos(p1)*Math.cos(p2)*Math.pow(Math.sin(dl/2),2); return 2*R*Math.asin(Math.sqrt(h)); }
+ALL.forEach(function(b){ if (b.plans) Object.keys(b.plans).forEach(function(k){ if (b.plans[k]) b.plans[k]._size = k; }); });
 ALL.forEach(function(b){
   if (b.lat != null && B.chargers && B.chargers.length){
     var best = null; B.chargers.forEach(function(c){ var d = haversine([b.lat,b.lon],[c[1],c[2]]); if (!best || d < best.d) best = { d:d, name:c[0], op:c[3] }; });
@@ -1009,7 +1034,7 @@ function setBase(m){ if (!SAT_OK) m = 'map';
   document.querySelector('.mapbox').classList.toggle('sat', m === 'sat');
   Array.prototype.forEach.call(document.querySelectorAll('#mapmode button[data-mode]'), function(b){ b.setAttribute('aria-pressed', String(b.getAttribute('data-mode') === m)); });
   $('mapmode-note').hidden = m !== 'sat'; }
-$('map-all').addEventListener('click', function(){ S.mapAll = !S.mapAll; save(); renderMarkers(); });
+$('map-all').addEventListener('click', function(){ S.hideUnp = !S.hideUnp; save(); renderMarkers(); });
 if (SAT_OK){ $('mm-seg').hidden = false; setBase(store.get('tlh-housing-base') === 'sat' ? 'sat' : 'map');
   $('mm-seg').addEventListener('click', function(e){ var b = e.target.closest('button[data-mode]'); if (!b) return; var m = b.getAttribute('data-mode'); setBase(m); store.set('tlh-housing-base', m); }); }
 function retheme(){ readTheme(); base.redraw(); }
@@ -1021,7 +1046,7 @@ if (document.fonts && document.fonts.ready) document.fonts.ready.then(function()
 var BINORDER = ['s2','s1','s0','c1','c2','none'];
 var markers = {}, evLayer = L.layerGroup(), layer = L.markerClusterGroup ? L.markerClusterGroup({ maxClusterRadius: function(z){ return z >= 14 ? 14 : z >= 13 ? 20 : 28; }, disableClusteringAtZoom: 15, showCoverageOnHover: false, spiderfyOnMaxZoom: false, chunkedLoading: false, animate: !RM.matches,
   iconCreateFunction: function(c){ var ch = c.getAllChildMarkers(), best = 5; ch.forEach(function(m){ var i = BINORDER.indexOf(m.options.bin); if (i >= 0 && i < best) best = i; });
-    var bin = BINORDER[best], lab = ch.length + (bin === 'none' ? ' places, none priced for ' + S.plan : ' places, colored by the cheapest');
+    var bin = BINORDER[best], lab = ch.length + (bin === 'none' ? ' places, none priced for ' + sizesLabel() : ' places, colored by the cheapest');
     return L.divIcon({ className: 'mkw', html: bin === 'none' ? '<span class="cl cl-none" title="' + lab + '">' + ch.length + '</span>' : '<span class="cl" title="' + lab + '" style="--c:var(--' + bin + ');--t:var(--' + bin + '-t)">' + ch.length + '</span>', iconSize: [32, 32], iconAnchor: [16, 16] }); } }) : L.layerGroup();
 layer.addTo(map);
 function iconFor(b){
@@ -1029,8 +1054,10 @@ function iconFor(b){
   if (markers[b.id]) markers[b.id].options.bin = p ? binOf(p.save_y1) : 'none';
   return L.divIcon({ className: 'mkw' + (S.sel === b.id ? ' sel' : '') + (p && shapeOf(b) === 'home' ? ' homewrap' : ''), html: '<span class="' + cls + '" style="--c:' + colorVar(b) + '"></span>', iconSize: [28, 28], iconAnchor: [14, 14] });
 }
-function otherSizes(b){ return ['1BR','2BR','3BR','4BR'].filter(function(k){ return k !== S.plan && b.plans && b.plans[k]; }); }
-function tipFor(b){ var p = plan(b), o = p ? [] : otherSizes(b); return esc(b.name) + (p ? ' &middot; <b>' + usd(p.m1) + '</b>/mo' : o.length ? ' &middot; no ' + S.plan + ' price; priced for ' + andList(o) : ' &middot; no price found yet'); }
+function otherSizes(b){ var on = sizesOn(); return SIZES.filter(function(k){ return on.indexOf(k) < 0 && b.plans && b.plans[k]; }); }
+function tipFor(b){ var p = plan(b), o = p ? [] : otherSizes(b);
+  if (p && stacked()){ var each = sizesOn().filter(function(k){ return b.plans[k]; }).map(function(k){ return k + ' <b>' + usd(b.plans[k].m1) + '</b>'; }); return esc(b.name) + ' &middot; ' + each.join(' &middot; ') + ' a person a month'; }
+  return esc(b.name) + (p ? ' &middot; <b>' + usd(p.m1) + '</b>/mo' : o.length ? ' &middot; no ' + sizesLabel() + ' price; priced for ' + andList(o) : ' &middot; no price found yet'); }
 ALL.forEach(function(b){ if (b.lat == null) return;
   var m = L.marker([b.lat, b.lon], { icon: iconFor(b), keyboard: false, riseOnHover: true }); m.bindTooltip(tipFor(b), { direction: 'top', offset: [0, -8] }); m.on('click', function(){ select(b.id, false); }); markers[b.id] = m; m._sig = ''; });
 var tradM = L.marker([TRAD.lat, TRAD.lon], { icon: L.divIcon({ className: 'mkw starwrap', html: '<span class="mk star"></span>', iconSize: [30, 30], iconAnchor: [15, 15] }), zIndexOffset: 2000, keyboard: false }).addTo(map);
@@ -1110,7 +1137,10 @@ function evText(b){ var e = evDetail(b), bits;
 function parkLine(b, ln){ var c = parkBasis(b), ks = parkKinds(b);
   return '<tr><td>Parking, one space each' + (ks.length && ks[0] !== 'on_site' ? ' <span class="note">' + esc(PKIND[ks[0]] || ks[0]) + '</span>' : '') + (parkProj(b) ? ' <span class="note">PROJECTED</span>' : '') + '</td><td class="r">' +
     (ln.parking ? usd(ln.parking) : c === 'free' ? 'free' : c === 'included' ? 'included' : '$0') + '</td></tr>'; }
-function setupName(){ return PLAN_NAME[S.plan] + (S.lease === 'bed' ? ', by the bed' : S.lease === 'joint' ? ', joint lease' : ''); }
+function bySize(b, p){ var ks = SIZES.filter(function(k){ return b.plans && b.plans[k]; }); if (ks.length < 2) return '';
+  return '<table class="mini bysize"><tr><th>Priced sizes</th><th class="r">Per person monthly</th><th class="r">2027-28 against Traditions</th></tr>' + ks.map(function(k){ var q = b.plans[k];
+    return '<tr' + (q === p ? ' class="on"' : '') + '><td>' + esc(PLAN_NAME[k]) + (q.label === 'PROJECTED' ? ' <span class="note">PROJECTED</span>' : '') + '</td><td class="r">' + usd(q.m1) + '</td><td class="r ' + (q.save_y1 >= 0 ? 'pos' : 'neg') + '">' + (q.save_y1 >= 0 ? 'saves ' + usd(q.save_y1) : usd(-q.save_y1) + ' more') + '</td></tr>'; }).join('') + '</table>'; }
+function setupName(){ return (stacked() ? sizesOn().join(', ') + ', cheapest each' : PLAN_NAME[S.plan]) + (S.lease === 'bed' ? ', by the bed' : S.lease === 'joint' ? ', joint lease' : ''); }
 
 var COLS = [['name','Building','l',0],['mi','Miles','',0],['drive','Drive','',1],['rent','List rent','',1],['m1','Per person monthly','',0],['y1','2027-28','',0],['y2','2028-29','',1],['two','Two years','',1],['save','Two-year saving','',0],['incl','Included','l',1],['park','Parking','l',1],['sp','Space each','',0]];
 function td(i, html, extra){ var c = COLS[i]; var cls = (c[2] === 'l' && i ? 'l' : '') + (c[3] ? ' x' : '') + (extra ? ' ' + extra : ''); return '<td' + (cls.trim() ? ' class="' + cls.trim() + '"' : '') + '>' + html + '</td>'; }
@@ -1126,21 +1156,21 @@ function renderTable(animate){
       td(0, '<span class="dot" style="--c:' + colorVar(b) + '"></span><button type="button" class="rowbtn" data-id="' + esc(b.id) + '">' + esc(b.name) + '</button> ' + tagFor(p) + ' ' + statusTag(b) + (b.price_flag ? ' <span class="tag warn">CHECK PRICE</span>' : '') + (b.flood && b.flood.sfha ? ' <span class="tag warn">FLOOD ZONE ' + esc(b.flood.zone) + '</span>' : '')) +
       td(1, b.miles_straight != null ? b.miles_straight.toFixed(1) : '') + td(2, b.drive_min != null ? b.drive_min + ' min' : '') +
       td(3, p ? usd(p.list_low) + (p.list_high > p.list_low ? ' to ' + usd(p.list_high) : '') + (p.basis === 'per_bed' ? '/bed' : '') : '') +
-      td(4, '<b>' + (p ? usd(p.m1) : '') + '</b>') + td(5, p ? usd(p.y1) : '') + td(6, p ? usd(p.y2) : '') + td(7, p ? usd(p.two_year) : '') +
+      td(4, '<b>' + (p ? usd(p.m1) : '') + '</b>' + (p && stacked() ? ' <span class="note">' + p._size + '</span>' : '')) + td(5, p ? usd(p.y1) : '') + td(6, p ? usd(p.y2) : '') + td(7, p ? usd(p.two_year) : '') +
       td(8, p ? (p.save_two_year >= 0 ? 'saves ' + usd(p.save_two_year) : 'costs ' + usd(-p.save_two_year) + ' more') : '', p ? (p.save_two_year >= 0 ? 'pos' : 'neg') : '') +
       td(9, inc.length ? inc.join(', ') : '<span class="note">Not stated</span>') + td(10, parkText(b)) + td(11, spaceEach(b) != null ? spaceEach(b).toLocaleString('en-US') + ' sq ft' : '') + '</tr>'; }).join('');
   var priced = rows.filter(plan).length, left = rows.length - shown.length;
-  $('count').textContent = rows.length + (rows.length === 1 ? ' building, ' : ' buildings, ') + priced + ' priced for ' + S.plan;
+  $('count').textContent = rows.length + (rows.length === 1 ? ' building, ' : ' buildings, ') + priced + ' priced for ' + sizesLabel() + (stacked() ? '. Overview, Value and Sizes use ' + S.plan : '');
   $('table-title').textContent = 'All buildings: ' + setupName();
   $('more-row').hidden = left <= 0;
   if (left > 0){ $('more-btn').textContent = 'Show ' + Math.min(PAGE, left) + ' more'; $('more-note').textContent = 'Showing ' + shown.length + ' of ' + rows.length + '.'; }
   if (animate) replay(tb, 'fresh');
 }
 function renderMarkers(){
-  var vis = {}, unp = 0; visible().forEach(function(b){ if (plan(b) || S.mapAll || S.sel === b.id) vis[b.id] = 1; if (!plan(b) && b.lat != null) unp++; });
-  $('map-all').hidden = !unp; $('map-all').setAttribute('aria-pressed', String(!!S.mapAll)); $('map-all-n').textContent = unp; $('map-all-size').textContent = S.plan;
-  Array.prototype.forEach.call(document.querySelectorAll('.lg-size'), function(e){ e.textContent = S.plan; });
-  ALL.forEach(function(b){ var m = markers[b.id]; if (!m) return; if (vis[b.id]){ var p = plan(b), sig = S.plan + '|' + (S.sel === b.id) + '|' + (p ? p.m1 + '|' + p.label : 'x');
+  var vis = {}, unp = 0; visible().forEach(function(b){ if (plan(b) || !S.hideUnp || S.sel === b.id) vis[b.id] = 1; if (!plan(b) && b.lat != null) unp++; });
+  $('map-all').hidden = !unp; $('map-all').setAttribute('aria-pressed', String(!!S.hideUnp)); $('map-all-n').textContent = unp; $('map-all-size').textContent = sizesLabel();
+  Array.prototype.forEach.call(document.querySelectorAll('.lg-size'), function(e){ e.textContent = sizesLabel(); });
+  ALL.forEach(function(b){ var m = markers[b.id]; if (!m) return; if (vis[b.id]){ var p = plan(b), sig = sizesOn().join(',') + '|' + (S.sel === b.id) + '|' + (p ? p.m1 + '|' + p.label : 'x');
       if (m._sig !== sig){ m.setIcon(iconFor(b)); m.setTooltipContent(tipFor(b)); m.setZIndexOffset(S.sel === b.id ? 1500 : p ? 200 : 0); m._sig = sig; }
       if (!layer.hasLayer(m)) layer.addLayer(m); } else if (layer.hasLayer(m)) layer.removeLayer(m); });
   if (layer.refreshClusters) layer.refreshClusters();
@@ -1201,12 +1231,12 @@ var OPEN = { cost:true };
 function sec(key, title, body){ if (!body) return ''; return '<details class="acc dsec" data-sec="' + key + '"' + (OPEN[key] ? ' open' : '') + '><summary><span>' + title + '</span><span class="chev" aria-hidden="true"></span></summary><div class="acc-body">' + body + '</div></details>'; }
 var lastDetailKey = '';
 function renderDetail(){
-  var side = $('side'), id = S.sel, dkey = (id || '') + '|' + S.plan + '|' + S.lease, anim = dkey !== lastDetailKey; lastDetailKey = dkey;
+  var side = $('side'), id = S.sel, dkey = (id || '') + '|' + sizesOn().join(',') + '|' + S.lease, anim = dkey !== lastDetailKey; lastDetailKey = dkey;
   if (!id){
     side.classList.remove('sheet');
     var top = sorted(visible().filter(plan)).slice(0, 5);
     side.innerHTML = '<div class="detail"><div class="head"><div class="eyebrow">' + esc(setupName()) + '</div><h2>Cheapest matches</h2></div><div class="picklist">' +
-      (top.length ? top.map(function(b){ var p = plan(b); return '<button type="button" data-id="' + esc(b.id) + '"><span class="n"><span class="dot" style="--c:' + colorVar(b) + '"></span>' + esc(b.name) + (b.price_flag ? ' <span class="tag warn">CHECK PRICE</span>' : '') + '</span><span class="m">' + usd(p.m1) + '/mo</span><span class="s">' + (b.miles_straight != null ? b.miles_straight.toFixed(1) + ' mi &middot; ' : '') + '2027-28 ' + usd(p.y1) + ' &middot; ' + (p.save_y1 >= 0 ? 'saves ' + usd(p.save_y1) : 'costs ' + usd(-p.save_y1) + ' more') + (isRead(p) ? '' : ' &middot; PROJECTED') + '</span></button>'; }).join('') : '<p class="hint" style="padding:10px 0">No priced building matches these filters.</p>') + '</div></div>';
+      (top.length ? top.map(function(b){ var p = plan(b); return '<button type="button" data-id="' + esc(b.id) + '"><span class="n"><span class="dot" style="--c:' + colorVar(b) + '"></span>' + esc(b.name) + (b.price_flag ? ' <span class="tag warn">CHECK PRICE</span>' : '') + '</span><span class="m">' + usd(p.m1) + '/mo</span><span class="s">' + (stacked() ? p._size + ' &middot; ' : '') + (b.miles_straight != null ? b.miles_straight.toFixed(1) + ' mi &middot; ' : '') + '2027-28 ' + usd(p.y1) + ' &middot; ' + (p.save_y1 >= 0 ? 'saves ' + usd(p.save_y1) : 'costs ' + usd(-p.save_y1) + ' more') + (isRead(p) ? '' : ' &middot; PROJECTED') + '</span></button>'; }).join('') : '<p class="hint" style="padding:10px 0">No priced building matches these filters.</p>') + '</div></div>';
     return;
   }
   var b = id === 'traditions-hall' ? TRAD : ALL.filter(function(x){ return x.id === id; })[0]; if (!b) return;
@@ -1221,7 +1251,7 @@ function renderDetail(){
     h += '<div class="costbox"><div><div class="k">Per person monthly, all in</div><div class="v">' + usd(p.m1) + (p.m1_high > p.m1 + 1 ? ' <small>to ' + usd(p.m1_high) + '</small>' : '') + ' ' + tagFor(p) + '</div></div><div><div class="k">Against Traditions, 2027-28</div><div class="v ' + (p.save_y1 >= 0 ? 'pos' : 'neg') + '">' + (p.save_y1 >= 0 ? 'saves ' + usd(p.save_y1) : usd(-p.save_y1) + ' more') + '</div></div><div><div class="k">2027-28 total</div><div class="v">' + usd(p.y1) + '</div></div><div><div class="k">2028-29 total</div><div class="v">' + usd(p.y2) + '</div></div><div class="wide"><div class="k">Two years</div><div class="v">' + usd(p.two_year) + ' <small class="' + (p.save_two_year >= 0 ? 'pos' : 'neg') + '">' + (p.save_two_year >= 0 ? 'saves ' + usd(p.save_two_year) : 'costs ' + usd(-p.save_two_year) + ' more') + ' than Traditions at ' + usd(TR.two_year) + '</small></div></div></div>';
     var fx = factsLine(b); if (fx) h += '<p class="facts">' + fx + '</p>';
     if (b.price_flag) h += '<div class="warnbox"><b>Check this price.</b> ' + esc(b.price_flag) + '</div>';
-    h += sec('cost', 'Monthly cost breakdown, ' + esc(PLAN_NAME[S.plan]), '<table class="mini"><tr><th>Per month</th><th class="r">Per person</th></tr>' +
+    h += bySize(b, p) + sec('cost', 'Monthly cost breakdown, ' + esc(PLAN_NAME[p._size] || PLAN_NAME[S.plan]), '<table class="mini"><tr><th>Per month</th><th class="r">Per person</th></tr>' +
       '<tr><td>' + half + ' <span class="note">list ' + usd(p.list_low) + (p.list_high > p.list_low ? ' to ' + usd(p.list_high) : '') + (p.basis === 'per_bed' ? ' a bed' : ' for the unit') + ', ' + esc(p.layout || '') + '</span></td><td class="r">' + usd(ln.rent) + '</td></tr>' +
       '<tr><td>Electric</td><td class="r">' + (ln.electric ? usd(ln.electric) : inclWord(p, 'electric')) + '</td></tr><tr><td>Water, sewer, stormwater</td><td class="r">' + (ln.water_sewer ? usd(ln.water_sewer) : inclWord(p, 'water')) + '</td></tr><tr><td>Trash</td><td class="r">' + (ln.trash ? usd(ln.trash) : inclWord(p, 'trash')) + '</td></tr><tr><td>Internet</td><td class="r">' + (ln.internet ? usd(ln.internet) : inclWord(p, 'internet')) + '</td></tr><tr><td>Renter&#39;s insurance</td><td class="r">' + usd(ln.insurance) + '</td></tr>' +
       (ln.city_taxes_fees ? '<tr><td>City utility taxes and fire fee <span class="note">PROJECTED</span></td><td class="r">' + usd(ln.city_taxes_fees) + '</td></tr>' : '') +
@@ -1230,7 +1260,7 @@ function renderDetail(){
       '<tr><td><b>Monthly total</b></td><td class="r"><b>' + usd(p.m1) + '</b></td></tr><tr><td>One time: application and admin' + (p.city_connect ? ', City utility connection' : '') + (p.fees_projected ? ' <span class="note">(typical, not listed)</span>' : '') + '</td><td class="r">' + usd(p.one_time) + '</td></tr><tr><td>One time: share of used furniture</td><td class="r">' + (p.furniture ? usd(p.furniture) : 'furnished') + '</td></tr>' + (p.city_deposit ? '<tr><td>City utility deposit, each <span class="note">refundable, not in totals</span></td><td class="r">' + usd(p.city_deposit) + '</td></tr>' : '') + '<tr><td>2028-29 if the lease ends or is sublet after May</td><td class="r">' + usd(p.y2_10mo) + '</td></tr></table>' +
       '<p class="note">Price ' + (isRead(p) ? 'read' : 'PROJECTED, read') + ' ' + esc(p.source_date || '') + (p.source_url ? ', <a href="' + esc(p.source_url) + '" target="_blank" rel="noopener">source</a>' : '') + '. ' + (p.notes || []).map(esc).join(' ') + '</p>');
   } else {
-    h += '<div class="warnbox">No ' + esc(PLAN_NAME[S.plan]) + ' price was found for this building' + (b.plans && Object.keys(b.plans).length ? '. Priced sizes: ' + Object.keys(b.plans).map(function(x){ return PLAN_NAME[x]; }).join(', ') + '.' : '. Ask the office for a quote.') + '</div>';
+    h += '<div class="warnbox">No ' + esc(sizesOn().map(function(k){ return PLAN_NAME[k]; }).join(' or ')) + ' price was found for this building' + (b.plans && Object.keys(b.plans).length ? '. Priced sizes: ' + Object.keys(b.plans).map(function(x){ return PLAN_NAME[x]; }).join(', ') + '.' : '. Ask the office for a quote.') + '</div>';
   }
   if (id !== 'traditions-hall' && (b.website || b.starting_at || b.specials || b.updates)){
     var own = [];
@@ -1346,19 +1376,22 @@ function select(id, pan, scroll){
   if (narrow.matches && $('close-detail')) setTimeout(function(){ var c = $('close-detail'); if (c) c.focus({ preventScroll: true }); }, 50);
 }
 function renderTableSel(){ Array.prototype.forEach.call($('all').tBodies[0].rows, function(r){ r.classList.toggle('sel', r.getAttribute('data-id') === S.sel); }); }
-function placeInd(){ var seg = $('seg'), on = seg.querySelector('button[aria-pressed="true"]'), ind = seg.querySelector('.seg-ind'); if (!on || !ind || !on.offsetWidth) return;
+function placeInd(){ if (S.stack) return; var seg = $('seg'), on = seg.querySelector('button[aria-pressed="true"]'), ind = seg.querySelector('.seg-ind'); if (!on || !ind || !on.offsetWidth) return;
   var first = !ind._placed; if (first) ind.style.transition = 'none';
   ind.style.width = on.offsetWidth + 'px'; ind.style.transform = 'translateX(' + on.offsetLeft + 'px)';
   if (first){ void ind.offsetWidth; ind.style.transition = ''; ind._placed = true; } }
 function activeFilters(){ var c = 0; Object.keys(DEFAULTS).forEach(function(k){ if (S[k] !== DEFAULTS[k]) c++; }); return c; }
-function renderControls(){ $('f-type').value = S.type || ''; $('f-lease').value = S.lease || ''; ['1BR','2BR','3BR','4BR'].forEach(function(p){ $('plan-' + p).setAttribute('aria-pressed', String(S.plan === p)); });
+function renderControls(){ $('f-type').value = S.type || ''; $('f-lease').value = S.lease || ''; SIZES.forEach(function(p){ $('plan-' + p).setAttribute('aria-pressed', String(S.stack ? S.sizes.indexOf(p) >= 0 : S.plan === p)); $('plan-' + p).classList.toggle('focus', S.stack && S.plan === p); });
+  $('seg').classList.toggle('multi', !!S.stack); $('stack-btn').setAttribute('aria-pressed', String(!!S.stack));
   Array.prototype.forEach.call(document.querySelectorAll('.chip'), function(c){ c.setAttribute('aria-pressed', String(!!S[c.getAttribute('data-f')])); }); $('f-dist').value = S.dist || '';
   var n = activeFilters(), bd = $('filters-badge'); bd.hidden = !n; bd.textContent = n ? String(n) : ''; $('filters-btn').setAttribute('aria-label', 'Filters' + (n ? ', ' + n + ' changed' : ''));
   placeInd(); }
-function save(){ store.set('tlh-housing-v2', { plan:S.plan, lease:S.lease, type:S.type, beats:S.beats, util:S.util, power:S.power, furn:S.furn, newb:S.newb, ver:S.ver, priced:S.priced, clean:S.clean, ev:S.ev, pfree:S.pfree, pcov:S.pcov, evon:S.evon, dist:S.dist, sort:S.sort, dir:S.dir, cols:S.cols, vw:S.vw, v2:S.v2, mapAll:S.mapAll }); }
+function save(){ store.set('tlh-housing-v2', { plan:S.plan, lease:S.lease, type:S.type, beats:S.beats, util:S.util, power:S.power, furn:S.furn, newb:S.newb, ver:S.ver, priced:S.priced, clean:S.clean, ev:S.ev, pfree:S.pfree, pcov:S.pcov, evon:S.evon, dist:S.dist, sort:S.sort, dir:S.dir, cols:S.cols, vw:S.vw, v2:S.v2, stack:S.stack, sizes:S.sizes, hideUnp:S.hideUnp }); }
 function refresh(animate){ renderControls(); renderMarkers(); renderTable(animate); renderDetail(); renderAnswer(); renderSizeSel(); valueFresh = !!animate; renderValue(); save(); }
+renderAnswer = single(renderAnswer); renderSizes = single(renderSizes); renderSizeSel = single(renderSizeSel); renderVerdict = single(renderVerdict); renderMethod = single(renderMethod);
+rankList = single(rankList); renderValue = single(renderValue); drawValueChart = single(drawValueChart); showValueCard = single(showValueCard);
 function setSetup(planKey, lease){ var changed = false;
-  if (planKey && planKey !== S.plan){ S.plan = planKey; changed = true; }
+  if (planKey && planKey !== S.plan){ S.plan = planKey; if (S.stack && S.sizes.indexOf(planKey) < 0) S.sizes = SIZES.filter(function(x){ return x === planKey || S.sizes.indexOf(x) >= 0; }); if (!S.stack) S.sizes = [planKey]; changed = true; }
   if (lease != null && lease !== S.lease){ S.lease = lease; changed = true; }
   if (changed){ S.limit = PAGE; popMarkers(); refresh(true); } }
 
@@ -1368,7 +1401,7 @@ function med(a){ var s = a.slice().sort(function(x, y){ return x - y; }), m = s.
 function brOf(u){ var m = /^\s*(\d)\s*BR/i.exec(u.layout || ''); return m ? +m[1] : (u.bedrooms != null ? +u.bedrooms : null); }
 function bathsOf(s){ var m = /(\d)\s*BR\s*\/\s*(\d(?:\.\d)?)\s*BA/i.exec(s || ''); return m ? [+m[1], +m[2]] : null; }
 var spaceCache = {};
-function spaceEach(b){ var n = PEOPLE[S.plan], k = b.id + '|' + n; if (k in spaceCache) return spaceCache[k];
+function spaceEach(b){ var p0 = plan(b), n = PEOPLE[(p0 && p0._size) || S.plan], k = b.id + '|' + n; if (k in spaceCache) return spaceCache[k];
   var q = (b.units || []).concat(b.floor_plans || []).filter(function(u){ return +u.sqft > 0 && brOf(u) === n; }).map(function(u){ return +u.sqft; });
   var v = q.length ? Math.round(med(q) / n) : null; if (v != null && (v < 100 || v > 1600)) v = null; spaceCache[k] = v; return v; }
 function bathEach(b){ var n = PEOPLE[S.plan]; if (n === 1) return true; var p = plan(b), x = bathsOf(p && p.layout);
@@ -1587,7 +1620,11 @@ function goPage(name){ showPage(name, false); if (location.hash !== '#' + name) 
 window.addEventListener('hashchange', function(){ var r = routeFromHash(); if (r) showPage(r, true); });
 
 /* ---------- events ---------- */
-$('seg').addEventListener('click', function(e){ var b = e.target.closest('button'); if (!b) return; setSetup(b.getAttribute('data-plan'), null); });
+$('seg').addEventListener('click', function(e){ var b = e.target.closest('button'); if (!b) return; var k = b.getAttribute('data-plan');
+  if (!S.stack) return setSetup(k, null);
+  var i = S.sizes.indexOf(k); if (i >= 0 && S.sizes.length > 1){ S.sizes.splice(i, 1); if (S.plan === k) S.plan = S.sizes[S.sizes.length - 1]; } else if (i < 0){ S.sizes = SIZES.filter(function(x){ return x === k || S.sizes.indexOf(x) >= 0; }); S.plan = k; } else return;
+  S.limit = PAGE; popMarkers(); refresh(true); });
+$('stack-btn').addEventListener('click', function(){ S.stack = !S.stack; S.sizes = S.stack ? SIZES.slice() : [S.plan]; S.limit = PAGE; popMarkers(); refresh(true); });
 $('f-lease').addEventListener('change', function(){ setSetup(null, this.value); });
 document.querySelector('.filters').addEventListener('click', function(e){ var b = e.target.closest('.chip'); if (!b) return; var k = b.getAttribute('data-f'); S[k] = !S[k]; S.limit = PAGE; refresh(true); });
 $('f-dist').addEventListener('change', function(){ S.dist = this.value; S.limit = PAGE; refresh(true); });
