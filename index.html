@@ -628,6 +628,22 @@ details.adjust>summary .chev{color:var(--accent)}
 .mapmode-note{margin:0;background:var(--surface);color:var(--muted);font-size:11.5px;line-height:1.35;padding:4px 8px;border-radius:4px;border:1px solid var(--line);box-shadow:var(--shadow);max-width:230px;text-align:right;pointer-events:auto}
 .mapbox.sat,.mapbox.sat #lmap,.mapbox.sat .leaflet-container{background:#262a25}
 .mapbox.sat .pin-label{color:#fff;text-shadow:0 0 3px #000,0 0 3px #000,0 0 5px #000}
+
+/* map page, pass 14: groups filled with their cost colour, two kinds of unpriced mark, unpriced switch */
+:root{ --s2-t:#fff; --s1-t:#000; --s0-t:#000; --c1-t:#000; --c2-t:#fff; --none-t:#000 }
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){ --s2-t:#000; --s1-t:#000; --s0-t:#fff; --c1-t:#000; --c2-t:#000; --none-t:#000 } }
+:root[data-theme="dark"]{ --s2-t:#000; --s1-t:#000; --s0-t:#fff; --c1-t:#000; --c2-t:#000; --none-t:#000 }
+.cl{background:var(--c);color:var(--t);border:2px solid var(--surface);box-shadow:0 0 0 1px rgba(0,0,0,.5),0 1px 4px rgba(0,0,0,.35);font:800 12px var(--body)}
+.cl.cl-none{background:var(--surface);color:var(--muted);border:2px dashed var(--none);box-shadow:0 0 0 1px rgba(0,0,0,.25)}
+.mk.other{width:8px;height:8px;background:var(--none);border:1.5px solid var(--surface);box-shadow:0 0 0 1px rgba(0,0,0,.35)}
+.mk.other.diamond{width:7px;height:7px}
+.legend .sw.sw-other{width:8px;height:8px;margin:0 2px;background:var(--none)}
+.legend .sw-cl{flex:none;min-width:22px;height:18px;padding:0 4px;border-radius:9px;background:var(--s1);color:var(--s1-t);border:1.5px solid var(--surface);box-shadow:0 0 0 1px rgba(0,0,0,.4);font:800 10.5px var(--body);display:inline-flex;align-items:center;justify-content:center}
+.mm-pill{pointer-events:auto;border:1px solid var(--line-strong);border-radius:16px;background:var(--surface);color:var(--ink);font:600 12.5px var(--body);padding:6px 12px;min-height:32px;cursor:pointer;box-shadow:var(--shadow);text-align:right}
+.mm-pill:hover{background:var(--hover-tint)}
+.mm-pill[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.mm-pill:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.mm-seg[hidden],.mm-pill[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -754,7 +770,7 @@ details.adjust>summary .chev{color:var(--accent)}
           <div class="panel map-panel">
             <div class="mapbox">
               <div id="lmap" role="application" aria-label="Map of Tallahassee housing options"></div>
-              <div class="mapmode" id="mapmode" hidden><div class="mm-seg" role="group" aria-label="Map style"><button type="button" data-mode="map" aria-pressed="true">Map</button><button type="button" data-mode="sat" aria-pressed="false">Satellite</button></div><p class="mapmode-note" id="mapmode-note" hidden>Aerial photos from about 2024; newer buildings may show as construction sites.</p></div>
+              <div class="mapmode" id="mapmode"><div class="mm-seg" id="mm-seg" role="group" aria-label="Map style" hidden><button type="button" data-mode="map" aria-pressed="true">Map</button><button type="button" data-mode="sat" aria-pressed="false">Satellite</button></div><button type="button" class="mm-pill" id="map-all" aria-pressed="false" hidden>Show places with no <span id="map-all-size">2BR</span> price (<span id="map-all-n">0</span>)</button><p class="mapmode-note" id="mapmode-note" hidden>Aerial photos from about 2024; newer buildings may show as construction sites.</p></div>
               <details class="legend" id="legend" open>
                 <summary><span>Legend</span><span class="chev" aria-hidden="true"></span></summary>
                 <div class="acc-body">
@@ -764,9 +780,11 @@ details.adjust>summary .chev{color:var(--accent)}
                   <div class="row"><span class="sw" style="background:var(--s0)"></span>Saves up to $1,999</div>
                   <div class="row"><span class="sw" style="background:var(--c1)"></span>Costs up to $2,000 more</div>
                   <div class="row"><span class="sw" style="background:var(--c2)"></span>Costs over $2,000 more</div>
-                  <div class="row"><span class="sw" style="background:var(--surface);box-shadow:0 0 0 2px var(--none)"></span>No price found</div>
+                  <div class="row"><span class="sw sw-other"></span><span>No <span class="lg-size">2BR</span> price, priced at another size</span></div>
+                  <div class="row"><span class="sw" style="background:var(--surface);box-shadow:0 0 0 2px var(--none)"></span>No price found yet</div>
+                  <div class="row"><span class="sw-cl">8</span><span>Group of places, colored by its cheapest; zoom in to split</span></div>
                   <details class="legend-more"><summary><span>Shapes and symbols</span><span class="chev" aria-hidden="true"></span></summary>
-                    <div class="acc-body legend-key">Round: apartment on a joint lease. Square: by the bed. House shape: townhome or house. Diamond: not open yet. Pale fill: price from a search snippet (PROJECTED). Star: Traditions. A number marks a cluster of buildings; zoom in to split it.</div></details>
+                    <div class="acc-body legend-key">Round: apartment on a joint lease. Square: by the bed. House shape: townhome or house. Diamond: not open yet. Pale fill: price from a search snippet (PROJECTED). Star: Traditions. A filled number is a group colored by its cheapest place; a dashed one is a group with no price at the size chosen. Places with no price at that size stay off the map until you switch them on at the top right.</div></details>
                 </div>
               </details>
             </div>
@@ -855,7 +873,7 @@ var store = { get: function(k){ try { return JSON.parse(localStorage.getItem(k))
 var RM = window.matchMedia('(prefers-reduced-motion: reduce)');
 var PAGE = 50;
 
-var S = Object.assign({ plan:'2BR', lease:'', type:'', beats:false, util:false, power:false, furn:false, newb:false, ver:false, priced:false, clean:true, ev:false, pfree:false, pcov:false, evon:false, dist:'', q:'', sort:'y1', dir:1, sel:null, cols:false }, store.get('tlh-housing-v2') || {});
+var S = Object.assign({ plan:'2BR', lease:'', type:'', beats:false, util:false, power:false, furn:false, newb:false, ver:false, priced:false, clean:true, ev:false, pfree:false, pcov:false, evon:false, dist:'', q:'', sort:'y1', dir:1, sel:null, cols:false, mapAll:false }, store.get('tlh-housing-v2') || {});
 S.sel = null; S.q = ''; S.limit = PAGE; S.picksAll = false;
 if (['1BR','2BR','3BR','4BR'].indexOf(S.plan) < 0) S.plan = '2BR';
 if (['', 'joint', 'bed'].indexOf(S.lease) < 0) S.lease = '';
@@ -991,8 +1009,9 @@ function setBase(m){ if (!SAT_OK) m = 'map';
   document.querySelector('.mapbox').classList.toggle('sat', m === 'sat');
   Array.prototype.forEach.call(document.querySelectorAll('#mapmode button[data-mode]'), function(b){ b.setAttribute('aria-pressed', String(b.getAttribute('data-mode') === m)); });
   $('mapmode-note').hidden = m !== 'sat'; }
-if (SAT_OK){ $('mapmode').hidden = false; setBase(store.get('tlh-housing-base') === 'sat' ? 'sat' : 'map');
-  $('mapmode').addEventListener('click', function(e){ var b = e.target.closest('button[data-mode]'); if (!b) return; var m = b.getAttribute('data-mode'); setBase(m); store.set('tlh-housing-base', m); }); }
+$('map-all').addEventListener('click', function(){ S.mapAll = !S.mapAll; save(); renderMarkers(); });
+if (SAT_OK){ $('mm-seg').hidden = false; setBase(store.get('tlh-housing-base') === 'sat' ? 'sat' : 'map');
+  $('mm-seg').addEventListener('click', function(e){ var b = e.target.closest('button[data-mode]'); if (!b) return; var m = b.getAttribute('data-mode'); setBase(m); store.set('tlh-housing-base', m); }); }
 function retheme(){ readTheme(); base.redraw(); }
 window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', retheme);
 new MutationObserver(retheme).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
@@ -1000,16 +1019,18 @@ if (document.fonts && document.fonts.ready) document.fonts.ready.then(function()
 
 /* ---------- markers ---------- */
 var BINORDER = ['s2','s1','s0','c1','c2','none'];
-var markers = {}, evLayer = L.layerGroup(), layer = L.markerClusterGroup ? L.markerClusterGroup({ maxClusterRadius: 24, disableClusteringAtZoom: 15, showCoverageOnHover: false, spiderfyOnMaxZoom: false, chunkedLoading: false, animate: !RM.matches,
+var markers = {}, evLayer = L.layerGroup(), layer = L.markerClusterGroup ? L.markerClusterGroup({ maxClusterRadius: function(z){ return z >= 14 ? 14 : z >= 13 ? 20 : 28; }, disableClusteringAtZoom: 15, showCoverageOnHover: false, spiderfyOnMaxZoom: false, chunkedLoading: false, animate: !RM.matches,
   iconCreateFunction: function(c){ var ch = c.getAllChildMarkers(), best = 5; ch.forEach(function(m){ var i = BINORDER.indexOf(m.options.bin); if (i >= 0 && i < best) best = i; });
-    return L.divIcon({ className: 'mkw', html: '<span class="cl" style="--c:var(--' + BINORDER[best] + ')">' + ch.length + '</span>', iconSize: [32, 32], iconAnchor: [16, 16] }); } }) : L.layerGroup();
+    var bin = BINORDER[best], lab = ch.length + (bin === 'none' ? ' places, none priced for ' + S.plan : ' places, colored by the cheapest');
+    return L.divIcon({ className: 'mkw', html: bin === 'none' ? '<span class="cl cl-none" title="' + lab + '">' + ch.length + '</span>' : '<span class="cl" title="' + lab + '" style="--c:var(--' + bin + ');--t:var(--' + bin + '-t)">' + ch.length + '</span>', iconSize: [32, 32], iconAnchor: [16, 16] }); } }) : L.layerGroup();
 layer.addTo(map);
 function iconFor(b){
-  var p = plan(b), cls = 'mk ' + (p ? shapeOf(b) + (isRead(p) ? '' : ' proj') : 'noprice ' + (shapeOf(b) === 'diamond' ? 'diamond' : 'circle'));
+  var p = plan(b), cls = 'mk ' + (p ? shapeOf(b) + (isRead(p) ? '' : ' proj') : (otherSizes(b).length ? 'other ' : 'noprice ') + (shapeOf(b) === 'diamond' ? 'diamond' : 'circle'));
   if (markers[b.id]) markers[b.id].options.bin = p ? binOf(p.save_y1) : 'none';
   return L.divIcon({ className: 'mkw' + (S.sel === b.id ? ' sel' : '') + (p && shapeOf(b) === 'home' ? ' homewrap' : ''), html: '<span class="' + cls + '" style="--c:' + colorVar(b) + '"></span>', iconSize: [28, 28], iconAnchor: [14, 14] });
 }
-function tipFor(b){ var p = plan(b); return esc(b.name) + (p ? ' &middot; <b>' + usd(p.m1) + '</b>/mo' : ' &middot; no price'); }
+function otherSizes(b){ return ['1BR','2BR','3BR','4BR'].filter(function(k){ return k !== S.plan && b.plans && b.plans[k]; }); }
+function tipFor(b){ var p = plan(b), o = p ? [] : otherSizes(b); return esc(b.name) + (p ? ' &middot; <b>' + usd(p.m1) + '</b>/mo' : o.length ? ' &middot; no ' + S.plan + ' price; priced for ' + andList(o) : ' &middot; no price found yet'); }
 ALL.forEach(function(b){ if (b.lat == null) return;
   var m = L.marker([b.lat, b.lon], { icon: iconFor(b), keyboard: false, riseOnHover: true }); m.bindTooltip(tipFor(b), { direction: 'top', offset: [0, -8] }); m.on('click', function(){ select(b.id, false); }); markers[b.id] = m; m._sig = ''; });
 var tradM = L.marker([TRAD.lat, TRAD.lon], { icon: L.divIcon({ className: 'mkw starwrap', html: '<span class="mk star"></span>', iconSize: [30, 30], iconAnchor: [15, 15] }), zIndexOffset: 2000, keyboard: false }).addTo(map);
@@ -1116,7 +1137,9 @@ function renderTable(animate){
   if (animate) replay(tb, 'fresh');
 }
 function renderMarkers(){
-  var vis = {}; visible().forEach(function(b){ vis[b.id] = 1; });
+  var vis = {}, unp = 0; visible().forEach(function(b){ if (plan(b) || S.mapAll || S.sel === b.id) vis[b.id] = 1; if (!plan(b) && b.lat != null) unp++; });
+  $('map-all').hidden = !unp; $('map-all').setAttribute('aria-pressed', String(!!S.mapAll)); $('map-all-n').textContent = unp; $('map-all-size').textContent = S.plan;
+  Array.prototype.forEach.call(document.querySelectorAll('.lg-size'), function(e){ e.textContent = S.plan; });
   ALL.forEach(function(b){ var m = markers[b.id]; if (!m) return; if (vis[b.id]){ var p = plan(b), sig = S.plan + '|' + (S.sel === b.id) + '|' + (p ? p.m1 + '|' + p.label : 'x');
       if (m._sig !== sig){ m.setIcon(iconFor(b)); m.setTooltipContent(tipFor(b)); m.setZIndexOffset(S.sel === b.id ? 1500 : p ? 200 : 0); m._sig = sig; }
       if (!layer.hasLayer(m)) layer.addLayer(m); } else if (layer.hasLayer(m)) layer.removeLayer(m); });
@@ -1332,7 +1355,7 @@ function renderControls(){ $('f-type').value = S.type || ''; $('f-lease').value 
   Array.prototype.forEach.call(document.querySelectorAll('.chip'), function(c){ c.setAttribute('aria-pressed', String(!!S[c.getAttribute('data-f')])); }); $('f-dist').value = S.dist || '';
   var n = activeFilters(), bd = $('filters-badge'); bd.hidden = !n; bd.textContent = n ? String(n) : ''; $('filters-btn').setAttribute('aria-label', 'Filters' + (n ? ', ' + n + ' changed' : ''));
   placeInd(); }
-function save(){ store.set('tlh-housing-v2', { plan:S.plan, lease:S.lease, type:S.type, beats:S.beats, util:S.util, power:S.power, furn:S.furn, newb:S.newb, ver:S.ver, priced:S.priced, clean:S.clean, ev:S.ev, pfree:S.pfree, pcov:S.pcov, evon:S.evon, dist:S.dist, sort:S.sort, dir:S.dir, cols:S.cols, vw:S.vw, v2:S.v2 }); }
+function save(){ store.set('tlh-housing-v2', { plan:S.plan, lease:S.lease, type:S.type, beats:S.beats, util:S.util, power:S.power, furn:S.furn, newb:S.newb, ver:S.ver, priced:S.priced, clean:S.clean, ev:S.ev, pfree:S.pfree, pcov:S.pcov, evon:S.evon, dist:S.dist, sort:S.sort, dir:S.dir, cols:S.cols, vw:S.vw, v2:S.v2, mapAll:S.mapAll }); }
 function refresh(animate){ renderControls(); renderMarkers(); renderTable(animate); renderDetail(); renderAnswer(); renderSizeSel(); valueFresh = !!animate; renderValue(); save(); }
 function setSetup(planKey, lease){ var changed = false;
   if (planKey && planKey !== S.plan){ S.plan = planKey; changed = true; }
