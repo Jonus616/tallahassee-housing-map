@@ -662,6 +662,28 @@ table.mini.bysize tr.on td{font-weight:700}
 .detail .sites-line{margin:8px 0 0;font-size:13.5px;line-height:1.45;color:var(--ink)}
 .detail .sites-line .sites-names{color:var(--muted)}
 .tip-site{color:var(--muted);font-size:12px}
+
+/* pass 17: College Town page, area box, three-state parking and EV filters */
+.ct-box{stroke:var(--accent)}
+table.all.ct{min-width:980px}
+table.all.ct td{vertical-align:top}
+table.all.ct tr.ct-first td{border-top:2px solid var(--line-strong)}
+table.all.ct td.pos{color:var(--s2);font-weight:700} table.all.ct td.neg{color:var(--c2);font-weight:700}
+table.all.ct td.ct-park,table.all.ct td.ct-proj{white-space:normal;min-width:180px;text-align:left}
+table.all.ct td.ct-none{text-align:left;color:var(--muted)}
+.ct-go{border:0;background:none;padding:0;font:inherit;font-weight:700;color:var(--link,var(--accent));text-align:left;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
+.ct-go:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.ct-sub{display:block;color:var(--muted);font-size:12.5px;font-weight:400}
+.ct-foot{margin-top:10px}
+table.all.ct th,table.all.ct td{text-align:left;white-space:normal}
+table.all.ct th{vertical-align:bottom}
+table.all.ct th.num,table.all.ct td.num{text-align:right;white-space:nowrap}
+table.all.ct td:first-child{min-width:190px}
+table.all.ct td.ct-proj{min-width:240px}
+table.all.ct th.num{white-space:normal;min-width:120px}
+@media (max-width: 640px){
+  .setup .stack-btn{order:1} .setup .filters-btn{order:2;margin-left:auto} .setup .lease-field{order:3;flex:1 1 calc(50% - 4px)} .setup .count{order:4}
+}
 </style>
 </head>
 <body>
@@ -675,6 +697,7 @@ table.mini.bysize tr.on td{font-weight:700}
         <ul>
           <li><a href="#overview" data-page="overview">Overview</a></li>
           <li><a href="#map" data-page="map">Map</a></li>
+          <li><a href="#college-town" data-page="college-town">College Town</a></li>
           <li><a href="#list" data-page="list">List</a></li>
           <li><a href="#value" data-page="value">Value</a></li>
           <li><a href="#sizes" data-page="sizes">Sizes</a></li>
@@ -696,6 +719,7 @@ table.mini.bysize tr.on td{font-weight:700}
       <nav class="start" aria-label="Sections">
         <ul>
           <li><a href="#map"><b>Map</b><span>Every building by location</span></a></li>
+          <li><a href="#college-town"><b>College Town</b><span>Every place and size there against Traditions</span></a></li>
           <li><a href="#list"><b>List</b><span>Every building, sorted by cost</span></a></li>
           <li><a href="#value"><b>Value</b><span>Space and bathrooms for the money</span></a></li>
           <li><a href="#sizes"><b>Sizes</b><span>1BR to 4BR, per person</span></a></li>
@@ -719,6 +743,8 @@ table.mini.bysize tr.on td{font-weight:700}
       <button type="button" class="stack-btn" id="stack-btn" aria-pressed="false" title="Pick more than one size; the Map and List show the cheapest per person of the sizes picked">Stack sizes</button>
       <label class="lease-field" for="f-lease"><span class="lease-word">Lease</span>
         <select id="f-lease"><option value="">any lease</option><option value="joint">joint lease (whole unit)</option><option value="bed">by the bed (student complex)</option></select></label>
+      <label class="lease-field area-field" for="f-area"><span class="lease-word">Area</span>
+        <select id="f-area"><option value="">anywhere</option><option value="ct">College Town</option></select></label>
       <button type="button" class="filters-btn" id="filters-btn" aria-expanded="false" aria-controls="filters">Filters <span class="badge" id="filters-badge" hidden></span><span class="chev" aria-hidden="true"></span></button>
       <p class="count" id="count" aria-live="polite"></p>
       <div class="filters" id="filters" role="group" aria-label="More filters" hidden>
@@ -731,8 +757,6 @@ table.mini.bysize tr.on td{font-weight:700}
             <button type="button" class="chip" id="f-furn" data-f="furn" aria-pressed="false">Furnished</button>
             <button type="button" class="chip" id="f-new" data-f="newb" aria-pressed="false">Under construction or new</button>
             <button type="button" class="chip" id="f-pfree" data-f="pfree" aria-pressed="false">Free parking</button>
-            <button type="button" class="chip" id="f-pcov" data-f="pcov" aria-pressed="false">Garage or covered parking</button>
-            <button type="button" class="chip" id="f-evon" data-f="evon" aria-pressed="false">EV charging on site</button>
           </div>
         </div>
         <div class="filter-row">
@@ -749,6 +773,10 @@ table.mini.bysize tr.on td{font-weight:700}
             <select id="f-type"><option value="">all types</option><option value="apt">apartments, joint lease</option><option value="bed">student complexes, by the bed</option><option value="town">townhomes and condos</option><option value="house">houses</option><option value="new">not open yet</option></select></div>
           <div class="field"><label class="field-label" for="f-dist">Within (of campus)</label>
             <select id="f-dist"><option value="">any distance</option><option value="1">1 mile</option><option value="2">2 miles</option><option value="3">3 miles</option><option value="5">5 miles</option></select></div>
+          <div class="field"><label class="field-label" for="f-pcov">Has garage or covered parking</label>
+            <select id="f-pcov"><option value="">any parking</option><option value="maybe">yes, or not known yet</option><option value="yes">yes, confirmed only</option></select></div>
+          <div class="field"><label class="field-label" for="f-evon">Has EV charging</label>
+            <select id="f-evon"><option value="">any</option><option value="maybe">yes, or not known yet</option><option value="yes">yes, confirmed only</option></select></div>
           <div class="field"><label class="field-label" for="f-q">Find a building</label>
             <input type="search" id="f-q" placeholder="Building name or street" autocomplete="off"></div>
         </div>
@@ -814,6 +842,14 @@ table.mini.bysize tr.on td{font-weight:700}
         </div>
       </section>
 
+      <section class="page" id="page-college-town" data-page="college-town" aria-labelledby="ct-h" hidden>
+        <div class="page-head"><h1 id="ct-h" tabindex="-1">College Town against Traditions</h1>
+          <button type="button" class="btn" id="ct-map">Show College Town on the map</button></div>
+        <p class="lede" id="ct-lede"></p>
+        <div class="tablewrap"><table class="all ct" id="ct-table"><caption class="vh">College Town places by size, per person costs against Traditions Hall</caption></table></div>
+        <p class="note ct-foot">Parking shows the type and the monthly price counted in the total. EV charging is Yes or No only where the place or its listing says so. Choose a place to open its card on the map.</p>
+      </section>
+
       <section class="page" id="page-list" data-page="list" aria-labelledby="table-title" hidden>
         <div class="page-head"><h1 id="table-title" tabindex="-1">All buildings</h1>
           <button type="button" class="btn" id="cols-btn" aria-pressed="false">Show every column</button></div>
@@ -868,7 +904,7 @@ table.mini.bysize tr.on td{font-weight:700}
     <div class="band-inner identifier-inner">
       <p class="identifier-name">Tallahassee Off-Campus Housing</p>
       <ul class="identifier-links">
-        <li><a href="#overview">Overview</a></li><li><a href="#map">Map</a></li><li><a href="#list">List</a></li><li><a href="#value">Value</a></li>
+        <li><a href="#overview">Overview</a></li><li><a href="#map">Map</a></li><li><a href="#college-town">College Town</a></li><li><a href="#list">List</a></li><li><a href="#value">Value</a></li>
         <li><a href="#sizes">Sizes</a></li><li><a href="#houses">Houses</a></li><li><a href="#questions">Questions</a></li>
       </ul>
     </div>
@@ -892,14 +928,16 @@ var store = { get: function(k){ try { return JSON.parse(localStorage.getItem(k))
 var RM = window.matchMedia('(prefers-reduced-motion: reduce)');
 var PAGE = 50;
 
-var S = Object.assign({ plan:'2BR', lease:'', type:'', beats:false, util:false, power:false, furn:false, newb:false, ver:false, priced:false, clean:true, ev:false, pfree:false, pcov:false, evon:false, dist:'', q:'', sort:'y1', dir:1, sel:null, cols:false, stack:false, sizes:null, hideUnp:false }, store.get('tlh-housing-v2') || {});
+var S = Object.assign({ plan:'2BR', lease:'', type:'', beats:false, util:false, power:false, furn:false, newb:false, ver:false, priced:false, clean:true, ev:false, pfree:false, pcov:'', evon:'', dist:'', q:'', area:'', sort:'y1', dir:1, sel:null, cols:false, stack:false, sizes:null, hideUnp:false }, store.get('tlh-housing-v2') || {});
 S.sel = null; S.q = ''; S.limit = PAGE; S.picksAll = false;
 if (['1BR','2BR','3BR','4BR'].indexOf(S.plan) < 0) S.plan = '2BR';
 var SIZES = ['1BR','2BR','3BR','4BR'];
 S.sizes = Array.isArray(S.sizes) ? SIZES.filter(function(k){ return S.sizes.indexOf(k) >= 0; }) : [];
 if (!S.stack || !S.sizes.length) S.sizes = [S.plan]; if (S.sizes.indexOf(S.plan) < 0) S.plan = S.sizes[S.sizes.length - 1]; delete S.mapAll;
 if (['', 'joint', 'bed'].indexOf(S.lease) < 0) S.lease = '';
-var DEFAULTS = { type:'', beats:false, util:false, power:false, furn:false, newb:false, ver:false, priced:false, clean:true, ev:false, pfree:false, pcov:false, evon:false, dist:'', q:'' };
+['pcov','evon'].forEach(function(k){ S[k] = S[k] === true ? 'maybe' : (S[k] === 'maybe' || S[k] === 'yes') ? S[k] : ''; });
+if (S.area !== 'ct') S.area = '';
+var DEFAULTS = { type:'', beats:false, util:false, power:false, furn:false, newb:false, ver:false, priced:false, clean:true, ev:false, pfree:false, pcov:'', evon:'', dist:'', q:'' };
 var PLAN_NAME = { '1BR':'1BR, one person', '2BR':'2BR, two people', '3BR':'3BR, three people', '4BR':'4BR, four people' };
 var PLAN_PHRASE = { '1BR':'one-person 1BRs', '2BR':'two-person 2BRs', '3BR':'three-person 3BRs', '4BR':'four-person 4BRs' };
 var LEASE_PHRASE = { '':'', joint:' on a joint lease', bed:' leased by the bed' };
@@ -909,7 +947,7 @@ var isHome = function(b){ return b.map_class === 'house' || b.map_class === 'tow
 /* ---------- derived fields ---------- */
 var CTX_STACK = true;
 function sizesOn(){ return S.stack && CTX_STACK ? S.sizes : [S.plan]; }
-function stacked(){ return S.stack && S.sizes.length > 1; }
+function stacked(){ return S.stack && CTX_STACK && S.sizes.length > 1; }
 function orList(a){ return a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' or ' + a[a.length - 1]; }
 function sizesLabel(){ var k = sizesOn(); return k.length === 4 ? '1BR to 4BR' : orList(k); }
 function plan(b){ if (!b.plans) return null; var ks = sizesOn(); if (ks.length === 1) return b.plans[ks[0]] || null;
@@ -934,6 +972,14 @@ ALL.forEach(function(b){
     b._charger = best;
   }
 });
+/* College Town: the blocks in this box (a place counts when its main point or any of its buildings is inside) */
+var CT = { s:30.4325, n:30.4396, w:-84.3020, e:-84.2895 };
+function inCT(b){ var pts = (Array.isArray(b.sites) ? b.sites : []).concat(b.lat != null ? [{ lat:b.lat, lon:b.lon }] : []);
+  return pts.some(function(s){ return s && s.lat >= CT.s && s.lat <= CT.n && s.lon >= CT.w && s.lon <= CT.e; }); }
+function inArea(b){ return S.area !== 'ct' || inCT(b); }
+/* yes / no / not known: 'maybe' hides only a known no; 'yes' keeps only a known yes */
+function triOk(v, mode){ return mode === 'yes' ? v === true : v !== false; }
+function evState(b){ var e = b.ev_charging_detail || {}; if (evOn(b)) return true; if (e.on_site === false || b.ev_charging === false) return false; return null; }
 function passes(b){
   var p = plan(b), i = b.included || {};
   if (!typeOk(b)) return false;
@@ -946,8 +992,9 @@ function passes(b){
   if (S.furn && i.furnished !== true) return false;
   if (S.newb && !isNew(b)) return false;
   if (S.pfree && !parkFree(b)) return false;
-  if (S.pcov && parkCovered(b) !== true) return false;
-  if (S.evon && !evOn(b)) return false;
+  if (S.pcov && !triOk(parkCovered(b), S.pcov)) return false;
+  if (S.evon && !triOk(evState(b), S.evon)) return false;
+  if (!inArea(b)) return false;
   if (S.ver && !isRead(p)) return false;
   if (S.dist && !(b.miles_straight != null && b.miles_straight <= +S.dist)) return false;
   if (S.q && (b.name + ' ' + (b.aka || []).join(' ') + ' ' + (b.address || '')).toLowerCase().indexOf(S.q.toLowerCase()) < 0) return false;
@@ -1080,6 +1127,11 @@ L.marker(META.campus, { icon: L.divIcon({ className: 'mkw', html: '<span class="
 (B.chargers || []).forEach(function(c){ L.marker([c[1], c[2]], { icon: L.divIcon({ className: 'mkw', html: '<span class="mk bolt"></span>', iconSize: [20, 20], iconAnchor: [10, 10] }), keyboard: false })
   .bindTooltip('EV charger: ' + esc(c[0]) + (c[3] && c[3] !== c[0] ? ' (' + esc(c[3]) + ')' : ''), { direction: 'top' }).addTo(evLayer); });
 
+var ctBox = L.rectangle([[CT.s, CT.w], [CT.n, CT.e]], { className: 'ct-box', interactive: false, fill: false, weight: 2, dashArray: '6 5' }), pendingFit = S.area === 'ct';
+function drawArea(){ if (S.area === 'ct'){ if (!map.hasLayer(ctBox)) ctBox.addTo(map); } else if (map.hasLayer(ctBox)) map.removeLayer(ctBox); }
+function fitArea(){ if (S.area !== 'ct') return; if (curPage !== 'map'){ pendingFit = true; return; } pendingFit = false; map.invalidateSize();
+  map.fitBounds([[CT.s, CT.w], [CT.n, CT.e]], { padding: [24, 24], animate: !RM.matches }); }
+drawArea();
 /* ---------- motion helpers ---------- */
 function replay(el, cls){ if (!el || RM.matches) return; el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
 var tweens = {};
@@ -1154,7 +1206,7 @@ function parkLine(b, ln){ var c = parkBasis(b), ks = parkKinds(b);
 function bySize(b, p){ var ks = SIZES.filter(function(k){ return b.plans && b.plans[k]; }); if (ks.length < 2) return '';
   return '<table class="mini bysize"><tr><th>Priced sizes</th><th class="r">Per person monthly</th><th class="r">2027-28 against Traditions</th></tr>' + ks.map(function(k){ var q = b.plans[k];
     return '<tr' + (q === p ? ' class="on"' : '') + '><td>' + esc(PLAN_NAME[k]) + (q.label === 'PROJECTED' ? ' <span class="note">PROJECTED</span>' : '') + '</td><td class="r">' + usd(q.m1) + '</td><td class="r ' + (q.save_y1 >= 0 ? 'pos' : 'neg') + '">' + (q.save_y1 >= 0 ? 'saves ' + usd(q.save_y1) : usd(-q.save_y1) + ' more') + '</td></tr>'; }).join('') + '</table>'; }
-function setupName(){ return (stacked() ? sizesOn().join(', ') + ', cheapest each' : PLAN_NAME[S.plan]) + (S.lease === 'bed' ? ', by the bed' : S.lease === 'joint' ? ', joint lease' : ''); }
+function setupName(){ return (stacked() ? sizesOn().join(', ') + ', cheapest each' : PLAN_NAME[S.plan]) + (S.lease === 'bed' ? ', by the bed' : S.lease === 'joint' ? ', joint lease' : '') + (S.area === 'ct' ? ', College Town' : ''); }
 
 var COLS = [['name','Building','l',0],['mi','Miles','',0],['drive','Drive','',1],['rent','List rent','',1],['m1','Per person monthly','',0],['y1','2027-28','',0],['y2','2028-29','',1],['two','Two years','',1],['save','Two-year saving','',0],['incl','Included','l',1],['park','Parking','l',1],['sp','Space each','',0]];
 function td(i, html, extra){ var c = COLS[i]; var cls = (c[2] === 'l' && i ? 'l' : '') + (c[3] ? ' x' : '') + (extra ? ' ' + extra : ''); return '<td' + (cls.trim() ? ' class="' + cls.trim() + '"' : '') + '>' + html + '</td>'; }
@@ -1174,12 +1226,16 @@ function renderTable(animate){
       td(8, p ? (p.save_two_year >= 0 ? 'saves ' + usd(p.save_two_year) : 'costs ' + usd(-p.save_two_year) + ' more') : '', p ? (p.save_two_year >= 0 ? 'pos' : 'neg') : '') +
       td(9, inc.length ? inc.join(', ') : '<span class="note">Not stated</span>') + td(10, parkText(b)) + td(11, spaceEach(b) != null ? spaceEach(b).toLocaleString('en-US') + ' sq ft' : '') + '</tr>'; }).join('');
   var priced = rows.filter(plan).length, left = rows.length - shown.length;
-  $('count').textContent = rows.length + (rows.length === 1 ? ' building, ' : ' buildings, ') + priced + ' priced for ' + sizesLabel() + (stacked() ? '. Overview, Value and Sizes use ' + S.plan : '');
+  $('count').textContent = (S.area === 'ct' ? 'College Town: ' : '') + rows.length + (rows.length === 1 ? ' building, ' : ' buildings, ') + priced + ' priced for ' + sizesLabel() + (stacked() ? '. Overview, Value and Sizes use ' + S.plan : '') + unknownNote(rows);
   $('table-title').textContent = 'All buildings: ' + setupName();
   $('more-row').hidden = left <= 0;
   if (left > 0){ $('more-btn').textContent = 'Show ' + Math.min(PAGE, left) + ' more'; $('more-note').textContent = 'Showing ' + shown.length + ' of ' + rows.length + '.'; }
   if (animate) replay(tb, 'fresh');
 }
+function unknownNote(rows){ var a = [];
+  if (S.pcov === 'maybe'){ var n = rows.filter(function(b){ return parkCovered(b) === null; }).length; if (n) a.push('garage or covered parking not known at ' + n); }
+  if (S.evon === 'maybe'){ var m = rows.filter(function(b){ return evState(b) === null; }).length; if (m) a.push('EV charging not known at ' + m); }
+  return a.length ? '. ' + a.join('; ').charAt(0).toUpperCase() + a.join('; ').slice(1) : ''; }
 function renderMarkers(){
   var vis = {}, unp = 0; visible().forEach(function(b){ if (plan(b) || !S.hideUnp || S.sel === b.id) vis[b.id] = 1; if (!plan(b) && b.lat != null) unp++; });
   $('map-all').hidden = !unp; $('map-all').setAttribute('aria-pressed', String(!!S.hideUnp)); $('map-all-n').textContent = unp; $('map-all-size').textContent = sizesLabel();
@@ -1190,7 +1246,7 @@ function renderMarkers(){
   if (layer.refreshClusters) layer.refreshClusters();
   if (S.ev){ if (!map.hasLayer(evLayer)) evLayer.addTo(map); } else if (map.hasLayer(evLayer)) map.removeLayer(evLayer);
 }
-function rankList(n, pred){ return ALL.filter(function(b){ return plan(b) && isRanked(b) && leaseOk(b) && (!pred || pred(b)); }).sort(function(a, b){ return plan(a).y1 - plan(b).y1; }).slice(0, n); }
+function rankList(n, pred){ return ALL.filter(function(b){ return plan(b) && isRanked(b) && leaseOk(b) && inArea(b) && (!pred || pred(b)); }).sort(function(a, b){ return plan(a).y1 - plan(b).y1; }).slice(0, n); }
 var SZ = META.size_stats.sizes;
 var BAR_MAX = Math.max.apply(null, Object.keys(SZ).map(function(k){ return SZ[k].m1_med; }).concat([TR.monthly_equiv_y1])) * 1.06;
 function setBar(id, v, color){ var li = $(id), f = li.querySelector('.bar-fill'); li.hidden = v == null; if (v == null) return;
@@ -1198,18 +1254,19 @@ function setBar(id, v, color){ var li = $(id), f = li.querySelector('.bar-fill')
   var vv = li.querySelector('.bar-v'); vv.id = id + '-v'; tweenNum(vv, Math.round(v), function(x){ return usd(x) + '<small>/mo</small>'; }); }
 var lastAnswerKey = '';
 function renderAnswer(){
-  var key = S.plan + '|' + S.lease; if (key === lastAnswerKey) return; var first = !lastAnswerKey; lastAnswerKey = key;
-  var priced = ALL.filter(function(b){ return plan(b) && isRanked(b) && leaseOk(b); }), beat = priced.filter(function(b){ return plan(b).save_y1 > 0; });
+  var key = S.plan + '|' + S.lease + '|' + S.area; if (key === lastAnswerKey) return; var first = !lastAnswerKey; lastAnswerKey = key;
+  var priced = ALL.filter(function(b){ return plan(b) && isRanked(b) && leaseOk(b) && inArea(b); }), beat = priced.filter(function(b){ return plan(b).save_y1 > 0; });
   var ver = function(b){ return isRead(plan(b)); }, close = function(b){ return b.miles_straight != null && b.miles_straight <= 2; };
   var topV = rankList(6, ver), topClose = rankList(6, function(b){ return ver(b) && close(b); }), topP = rankList(4, function(b){ return !ver(b); });
   var seen = {}, rows = []; topClose.concat(topV).forEach(function(b){ if (!seen[b.id]){ seen[b.id] = 1; rows.push(b); } }); rows.sort(function(a, b){ return plan(a).y1 - plan(b).y1; });
   var best = rows[0] && plan(rows[0]), phrase = PLAN_PHRASE[S.plan] + LEASE_PHRASE[S.lease];
   var e = SZ[S.plan + '|' + (S.lease === 'bed' ? 'per_bed' : 'whole_unit')];
+  if (S.area === 'ct') e = priced.length ? { n: priced.length, area: true, m1_med: med(priced.map(function(b){ return plan(b).m1; })), y1_med: med(priced.map(function(b){ return plan(b).y1; })), save_two_med: med(priced.map(function(b){ return plan(b).save_two_year; })) } : null;
   /* headline */
   var SHORT = { '1BR':'1BR apartments, one person', '2BR':'2BR shares, two people', '3BR':'3BR shares, three people', '4BR':'4BR shares, four people' };
   $('answer-say').innerHTML = priced.length ? beat.length + ' of ' + priced.length + ' priced ' + SHORT[S.plan].split(',')[0] + (S.lease === 'bed' ? ' by the bed' : S.lease === 'joint' ? ' on a joint lease' : '') + ' cost less than Traditions<span class="soft">Per person, all in, for 2027-28 with summer 2028 counted. ' + ({ '1BR':'One person living alone.', '2BR':'Two people sharing.', '3BR':'Three people sharing.', '4BR':'Four people sharing.' })[S.plan] + '</span>' : 'No priced ' + esc(phrase) + ' match this setup<span class="soft">Try another size or lease.</span>';
   setBar('bar-trad', TR.monthly_equiv_y1);
-  var bm = $('bar-med'); bm.querySelector('.bar-k').innerHTML = e ? 'Typical ' + esc(S.plan) + ', per person <span class="tag p">PROJECTED</span><small>median of ' + e.n + ' priced' + (S.lease === 'bed' ? ', by the bed' : ', joint lease') + '</small>' : '';
+  var bm = $('bar-med'); bm.querySelector('.bar-k').innerHTML = e ? 'Typical ' + esc(S.plan) + ', per person <span class="tag p">PROJECTED</span><small>median of ' + e.n + ' priced' + (e.area ? ' in College Town' : S.lease === 'bed' ? ', by the bed' : ', joint lease') + '</small>' : '';
   setBar('bar-med', e ? e.m1_med : null, e ? 'var(--' + binOf(TR.y1 - e.y1_med) + ')' : null);
   var bl = $('bar-low');
   if (best){ bl.setAttribute('data-id', rows[0].id); bl.setAttribute('aria-label', 'Open ' + rows[0].name); bl.querySelector('.bar-k').innerHTML = 'Cheapest read from a listing<small>' + esc(rows[0].name) + (rows[0].miles_straight != null ? ', ' + rows[0].miles_straight.toFixed(1) + ' mi' : '') + '</small>'; }
@@ -1401,11 +1458,11 @@ function placeInd(){ if (S.stack) return; var seg = $('seg'), on = seg.querySele
 function activeFilters(){ var c = 0; Object.keys(DEFAULTS).forEach(function(k){ if (S[k] !== DEFAULTS[k]) c++; }); return c; }
 function renderControls(){ $('f-type').value = S.type || ''; $('f-lease').value = S.lease || ''; SIZES.forEach(function(p){ $('plan-' + p).setAttribute('aria-pressed', String(S.stack ? S.sizes.indexOf(p) >= 0 : S.plan === p)); $('plan-' + p).classList.toggle('focus', S.stack && S.plan === p); });
   $('seg').classList.toggle('multi', !!S.stack); $('stack-btn').setAttribute('aria-pressed', String(!!S.stack));
-  Array.prototype.forEach.call(document.querySelectorAll('.chip'), function(c){ c.setAttribute('aria-pressed', String(!!S[c.getAttribute('data-f')])); }); $('f-dist').value = S.dist || '';
+  Array.prototype.forEach.call(document.querySelectorAll('.chip'), function(c){ c.setAttribute('aria-pressed', String(!!S[c.getAttribute('data-f')])); }); $('f-dist').value = S.dist || ''; $('f-area').value = S.area || ''; $('f-pcov').value = S.pcov || ''; $('f-evon').value = S.evon || '';
   var n = activeFilters(), bd = $('filters-badge'); bd.hidden = !n; bd.textContent = n ? String(n) : ''; $('filters-btn').setAttribute('aria-label', 'Filters' + (n ? ', ' + n + ' changed' : ''));
   placeInd(); }
-function save(){ store.set('tlh-housing-v2', { plan:S.plan, lease:S.lease, type:S.type, beats:S.beats, util:S.util, power:S.power, furn:S.furn, newb:S.newb, ver:S.ver, priced:S.priced, clean:S.clean, ev:S.ev, pfree:S.pfree, pcov:S.pcov, evon:S.evon, dist:S.dist, sort:S.sort, dir:S.dir, cols:S.cols, vw:S.vw, v2:S.v2, stack:S.stack, sizes:S.sizes, hideUnp:S.hideUnp }); }
-function refresh(animate){ renderControls(); renderMarkers(); renderTable(animate); renderDetail(); renderAnswer(); renderSizeSel(); valueFresh = !!animate; renderValue(); save(); }
+function save(){ store.set('tlh-housing-v2', { plan:S.plan, lease:S.lease, type:S.type, beats:S.beats, util:S.util, power:S.power, furn:S.furn, newb:S.newb, ver:S.ver, priced:S.priced, clean:S.clean, ev:S.ev, pfree:S.pfree, pcov:S.pcov, evon:S.evon, dist:S.dist, sort:S.sort, dir:S.dir, cols:S.cols, vw:S.vw, v2:S.v2, stack:S.stack, sizes:S.sizes, hideUnp:S.hideUnp, area:S.area }); }
+function refresh(animate){ renderControls(); renderMarkers(); renderTable(animate); renderDetail(); renderAnswer(); renderSizeSel(); valueFresh = !!animate; renderValue(); renderCT(); save(); }
 renderAnswer = single(renderAnswer); renderSizes = single(renderSizes); renderSizeSel = single(renderSizeSel); renderVerdict = single(renderVerdict); renderMethod = single(renderMethod);
 rankList = single(rankList); renderValue = single(renderValue); drawValueChart = single(drawValueChart); showValueCard = single(showValueCard);
 function setSetup(planKey, lease){ var changed = false;
@@ -1414,6 +1471,37 @@ function setSetup(planKey, lease){ var changed = false;
   if (changed){ S.limit = PAGE; popMarkers(); refresh(true); } }
 
 
+/* ---------- College Town: every place and size there against Traditions ---------- */
+function ctPlaces(){ return ALL.filter(function(b){ return inCT(b) && b.map_class !== 'on_campus' && typeOk(b) && leaseOk(b) && (!S.pcov || triOk(parkCovered(b), S.pcov)) && (!S.evon || triOk(evState(b), S.evon)); }); }
+function ctSizes(b){ return SIZES.filter(function(k){ return b.plans && b.plans[k]; }); }
+function ctMin(b){ var ks = ctSizes(b); return ks.length ? Math.min.apply(null, ks.map(function(k){ return b.plans[k].m1; })) : null; }
+function projOf(b, p){ var a = [], ln = p.lines || {}; function add(t){ if (a.indexOf(t) < 0) a.push(t); }
+  if (!isRead(p)) add('price');
+  (p.notes || []).forEach(function(n){ if (!/PROJECTED/.test(n)) return; add(/\brent\b/i.test(n) ? 'rent for 2027-28' : /parking|space|garage/i.test(n) ? 'parking' : /electric|water|utilit|internet|trash/i.test(n) ? 'utility estimate' : /fee/i.test(n) ? 'fees' : 'other lines, see its card'); });
+  if (parkProj(b)) add('parking'); if (p.fees_projected) add('one-time fees'); if (ln.city_taxes_fees) add('city taxes and fire fee'); if (ln.lawn) add('lawn care');
+  return a; }
+function ctParkCost(b){ var k = b.parking || {}, c = parkBasis(b), m = +k.counted_monthly || 0, P = parkProj(b) ? ' <span class="tag p">PROJECTED</span>' : '';
+  var opts = (k.options || []).filter(function(o){ return o && o.monthly != null; }).map(function(o){ return esc(o.label) + ' ' + usd(+o.monthly); });
+  var t = c === 'fsu_permit' ? 'FSU permit, not counted' : c === 'free' ? 'Free' : c === 'included' ? 'Included in the rent' : c === 'stated' ? (m ? usd(m) + ' a month counted' : 'Free') : (m ? usd(m) + ' a month counted' : 'Price not stated, $0 counted');
+  return t + P + (opts.length ? '<br>Choices: ' + opts.join(', ') + ' a month' : ''); }
+function evWord(b){ var v = evState(b); return v === true ? 'Yes' : v === false ? 'No' : '<span class="note">Not known</span>'; }
+function renderCT(){ var tb = $('ct-table'); if (!tb) return;
+  var rows = ctPlaces().sort(function(a, b){ var x = ctMin(a), y = ctMin(b); if (x == null && y == null) return a.name.localeCompare(b.name); if (x == null) return 1; if (y == null) return -1; return x - y; });
+  var priced = rows.filter(function(b){ return ctMin(b) != null; }), beat = priced.filter(function(b){ return ctSizes(b).some(function(k){ return b.plans[k].save_y1 > 0; }); });
+  var f = []; if (S.pcov) f.push(S.pcov === 'yes' ? 'garage or covered parking confirmed' : 'garage or covered parking, or not known yet'); if (S.evon) f.push(S.evon === 'yes' ? 'EV charging confirmed' : 'EV charging, or not known yet'); if (S.lease) f.push(S.lease === 'bed' ? 'by the bed' : 'joint lease'); if (S.type) f.push($('f-type').selectedOptions[0].textContent);
+  $('ct-lede').innerHTML = rows.length + ' places inside the College Town box' + (f.length ? ' with ' + esc(andList(f)) : '') + ', ' + priced.length + ' with a price. ' + beat.length + ' of them cost less than Traditions in 2027-28 at one or more sizes.' +
+    ' Each row is one size, per person a month, all in: rent share, utilities, fees and parking. Places are sorted by their cheapest size; all four sizes show here whatever size is picked above.';
+  var h = '<thead><tr><th>Place</th><th>Size</th><th class="num">Per person a month</th><th class="num">2027-28 against Traditions</th><th>Parking</th><th>EV charging</th><th>Still PROJECTED</th></tr></thead><tbody>' +
+    '<tr class="trad"><td>Traditions Hall <span class="note">the comparison</span></td><td>its plan</td><td class="num">' + usd(TR.monthly_equiv_y1) + ' <span class="ct-sub">averaged over 2027-28</span></td><td class="num">' + usd(TR.y1) + ' <span class="ct-sub">for the year</span></td><td>FSU parking permit</td><td><span class="note">Not counted</span></td><td>summer 2028 rate</td></tr>';
+  rows.forEach(function(b){ var ks = ctSizes(b), n = Math.max(1, ks.length), z = b.sites && b.sites.length > 1 ? ', ' + b.sites.length + ' buildings' : '';
+    var place = '<td rowspan="' + n + '"><button type="button" class="ct-go" data-id="' + esc(b.id) + '">' + esc(b.name) + '</button><span class="ct-sub">' + (b.miles_straight != null ? b.miles_straight.toFixed(2) + ' mi from campus' : '') + esc(z) + '</span>' + (b.price_flag ? ' <span class="tag warn">CHECK PRICE</span>' : '') + '</td>';
+    var park = '<td rowspan="' + n + '" class="ct-park">' + parkTypeText(b) + '<br><span class="ct-sub">' + ctParkCost(b) + '</span></td>', ev = '<td rowspan="' + n + '">' + evWord(b) + '</td>';
+    if (!ks.length){ h += '<tr class="ct-first">' + place + '<td colspan="3" class="ct-none">No price found yet</td>' + park + ev + '<td></td></tr>'; return; }
+    ks.forEach(function(k, i){ var p = b.plans[k], pr = projOf(b, p), un = (p.assumed_not_included || []);
+      h += '<tr' + (i ? '' : ' class="ct-first"') + '>' + (i ? '' : place) + '<td>' + k + '</td><td class="num"><b>' + usd(p.m1) + '</b>' + (p.m1_high > p.m1 + 1 ? ' <span class="note">to ' + usd(p.m1_high) + '</span>' : '') + '</td>' +
+        '<td class="num ' + (p.save_y1 >= 0 ? 'pos' : 'neg') + '">' + (p.save_y1 >= 0 ? 'saves ' + usd(p.save_y1) : usd(-p.save_y1) + ' more') + '</td>' + (i ? '' : park + ev) +
+        '<td class="ct-proj">' + (pr.length ? '<span class="tag p">PROJECTED</span> ' + esc(pr.join(', ')) : '<span class="note">none</span>') + (un.length ? '<br><span class="ct-sub">Not stated, counted as a cost: ' + esc(un.join(', ')) + '</span>' : '') + '</td></tr>'; }); });
+  tb.innerHTML = h + '</tbody>'; }
 /* ---------- value: the best place at each price (a frontier) on space, bathrooms, age and amenities ---------- */
 function med(a){ var s = a.slice().sort(function(x, y){ return x - y; }), m = s.length >> 1; return s.length ? (s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2) : null; }
 function brOf(u){ var m = /^\s*(\d)\s*BR/i.exec(u.layout || ''); return m ? +m[1] : (u.bedrooms != null ? +u.bedrooms : null); }
@@ -1614,8 +1702,8 @@ function showValueCard(id){
 }
 
 /* ---------- sub pages, routed by a plain hash ---------- */
-var PAGES = ['overview','map','list','value','sizes','houses','questions'];
-var ALIAS = { picks:'overview', summary:'overview', 'map-view':'map', listings:'list', 'sizes-block':'sizes', faq:'questions', amenities:'value' };
+var PAGES = ['overview','map','college-town','list','value','sizes','houses','questions'];
+var ALIAS = { 'collegetown':'college-town', ct:'college-town', picks:'overview', summary:'overview', 'map-view':'map', listings:'list', 'sizes-block':'sizes', faq:'questions', amenities:'value' };
 var curPage = null, pageScroll = {};
 function routeFromHash(){ var h = (location.hash || '').slice(1); if (ALIAS[h]) h = ALIAS[h]; return PAGES.indexOf(h) >= 0 ? h : null; }
 function showPage(name, focus){
@@ -1626,7 +1714,8 @@ function showPage(name, focus){
   Array.prototype.forEach.call(document.querySelectorAll('.site-nav a'), function(a){ if (a.getAttribute('data-page') === name) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
   document.body.setAttribute('data-page', name); curPage = name;
   if (name === 'value'){ valueFresh = !initial; renderValue(); }
-  if (name === 'map'){ map.invalidateSize(); }
+  if (name === 'map'){ map.invalidateSize(); if (pendingFit) fitArea(); }
+  if (name === 'college-town') renderCT();
   else if (S.sel && $('side').classList.contains('sheet')){ S.sel = null; renderMarkers(); renderDetail(); renderTableSel(); }
   window.scrollTo(0, pageScroll[name] || 0);
   if (!initial) replay($('page-' + name), 'in');
@@ -1646,6 +1735,11 @@ $('stack-btn').addEventListener('click', function(){ S.stack = !S.stack; S.sizes
 $('f-lease').addEventListener('change', function(){ setSetup(null, this.value); });
 document.querySelector('.filters').addEventListener('click', function(e){ var b = e.target.closest('.chip'); if (!b) return; var k = b.getAttribute('data-f'); S[k] = !S[k]; S.limit = PAGE; refresh(true); });
 $('f-dist').addEventListener('change', function(){ S.dist = this.value; S.limit = PAGE; refresh(true); });
+$('f-area').addEventListener('change', function(){ S.area = this.value; S.limit = PAGE; popMarkers(); refresh(true); drawArea(); fitArea(); });
+$('f-pcov').addEventListener('change', function(){ S.pcov = this.value; S.limit = PAGE; refresh(true); });
+$('f-evon').addEventListener('change', function(){ S.evon = this.value; S.limit = PAGE; refresh(true); });
+$('ct-map').addEventListener('click', function(){ S.area = 'ct'; S.limit = PAGE; refresh(true); drawArea(); pendingFit = true; goPage('map'); fitArea(); });
+$('ct-table').addEventListener('click', function(e){ var b = e.target.closest('.ct-go'); if (b) select(b.getAttribute('data-id'), true, true); });
 $('f-type').addEventListener('change', function(){ S.type = this.value; S.limit = PAGE; refresh(true); });
 var qT; $('f-q').addEventListener('input', function(){ var v = this.value.trim(); clearTimeout(qT); qT = setTimeout(function(){ S.q = v; S.limit = PAGE; renderControls(); renderMarkers(); renderTable(true); if (!S.sel) renderDetail(); }, 120); });
 $('f-reset').addEventListener('click', function(){ Object.keys(DEFAULTS).forEach(function(k){ S[k] = DEFAULTS[k]; }); $('f-q').value = ''; S.limit = PAGE; refresh(true); });
